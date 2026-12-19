@@ -1,7 +1,8 @@
 /* =========================================================
-   AI Trading Analyst — v5.0 (Executable Signal Engine)
+   AI Trading Analyst — v5.1 (with Iran, Silver, Oil data)
    ========================================================= */
 
+// ---------- 1. ACCOUNT SETTINGS ----------
 const DEFAULT_ACCOUNT = {
   exchange: 'LBank', balance: 145, currency: 'USDT', leverage: 1,
   riskPerTrade: 0.005, maxRiskPerTrade: 0.01, maxTotalOpenRisk: 0.02,
@@ -12,33 +13,50 @@ const DEFAULT_ACCOUNT = {
 let account = { ...DEFAULT_ACCOUNT, ...JSON.parse(localStorage.getItem('account_v5') || '{}') };
 function saveAccount() { localStorage.setItem('account_v5', JSON.stringify(account)); }
 
+// ---------- 2. ASSETS REGISTRY (with Iran, Silver, Oil) ----------
 const ASSETS = [
-  { id: 'BTC',  symbol: 'BTCUSDT',  name: 'BTC',   market: 'crypto',    data: true,  note: '' },
-  { id: 'ETH',  symbol: 'ETHUSDT',  name: 'ETH',   market: 'crypto',    data: true,  note: '' },
-  { id: 'SOL',  symbol: 'SOLUSDT',  name: 'SOL',   market: 'crypto',    data: true,  note: '' },
-  { id: 'BNB',  symbol: 'BNBUSDT',  name: 'BNB',   market: 'crypto',    data: true,  note: '' },
-  { id: 'XRP',  symbol: 'XRPUSDT',  name: 'XRP',   market: 'crypto',    data: true,  note: '' },
-  { id: 'XAU',  symbol: 'PAXGUSDT', name: 'XAU (PAXG)', market: 'commodity', data: true, note: 'پروکسی توکن طلا (PAXG) از Binance — قیمت تقریبی' },
-  { id: 'XAG',  symbol: null,        name: 'XAG',   market: 'commodity', data: false, note: 'API رایگان در مرورگر موجود نیست' },
-  { id: 'WTI',  symbol: null,        name: 'WTI',   market: 'commodity', data: false, note: 'API رایگان در مرورگر موجود نیست' },
-  { id: 'BRENT',symbol: null,        name: 'Brent', market: 'commodity', data: false, note: 'API رایگان در مرورگر موجود نیست' },
-  { id: 'DXY',  symbol: null,        name: 'DXY',   market: 'forex',     data: false, note: 'API رایگان در مرورگر موجود نیست' },
-  { id: 'IRR',  symbol: null,        name: 'USD/IRR', market: 'iran',    data: false, note: 'API رسمی و پایدار موجود نیست' },
-  { id: 'G18',  symbol: null,        name: 'طلای ۱۸', market: 'iran',    data: false, note: 'API رسمی و پایدار موجود نیست' },
-  { id: 'COIN', symbol: null,        name: 'سکه',    market: 'iran',      data: false, note: 'API رسمی و پایدار موجود نیست' }
+  // Crypto
+  { id: 'BTC',  symbol: 'BTCUSDT',  name: 'BTC',   market: 'crypto',    data: true,  source: 'Binance', note: '' },
+  { id: 'ETH',  symbol: 'ETHUSDT',  name: 'ETH',   market: 'crypto',    data: true,  source: 'Binance', note: '' },
+  { id: 'SOL',  symbol: 'SOLUSDT',  name: 'SOL',   market: 'crypto',    data: true,  source: 'Binance', note: '' },
+  { id: 'BNB',  symbol: 'BNBUSDT',  name: 'BNB',   market: 'crypto',    data: true,  source: 'Binance', note: '' },
+  { id: 'XRP',  symbol: 'XRPUSDT',  name: 'XRP',   market: 'crypto',    data: true,  source: 'Binance', note: '' },
+  // Commodities
+  { id: 'XAU',  symbol: 'PAXGUSDT', name: 'XAU (طلا جهانی)', market: 'commodity', data: true, source: 'Binance (PAXG)', note: 'پروکسی توکن طلا' },
+  { id: 'XAG',  symbol: 'XAG_PROXY',name: 'XAG (نقره)', market: 'commodity', data: true, source: 'metals.live', note: 'API عمومی نقره' },
+  { id: 'WTI',  symbol: 'WTI_PROXY',name: 'WTI (نفت)', market: 'commodity', data: true, source: 'Yahoo Finance', note: 'نفت خام آمریکا' },
+  // Iran Market
+  { id: 'IRR_USD', symbol: 'IRR_USD_PROXY', name: 'دلار آزاد', market: 'iran', data: true, source: 'tgju.org', note: 'بازار آزاد ایران' },
+  { id: 'G18',  symbol: 'G18_PROXY', name: 'طلای ۱۸ عیار', market: 'iran', data: true, source: 'tgju.org', note: 'هر گرم طلای ۱۸' },
+  { id: 'COIN', symbol: 'COIN_PROXY', name: 'سکه امامی', market: 'iran', data: true, source: 'tgju.org', note: 'سکه تمام' }
 ];
-const SCANNABLE = ASSETS.filter(a => a.data && a.symbol);
 
+// ---------- 3. STORAGE ----------
 const STORAGE = {
   ORDERS: 'v5_orders', SIGNALS: 'v5_signals',
-  NEWS: 'v5_news', CAL: 'v5_calendar', SCAN: 'v5_last_scan'
+  NEWS: 'v5_news', CAL: 'v5_calendar', SCAN: 'v5_last_scan',
+  THEME: 'v5_theme', IRAN_DATA: 'v5_iran_data'
 };
 const load = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch { return []; } };
 const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const loadObj = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
 
+// ---------- 4. THEME ----------
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  localStorage.setItem(STORAGE.THEME, t);
+}
+applyTheme(localStorage.getItem(STORAGE.THEME) || 'dark');
+
+// ---------- 5. UTILS ----------
 const $ = id => document.getElementById(id);
-const fmt = (n, d = 5) => Number(n).toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d > 0 ? 2 : 0 });
+const fmt = (n, d = 5) => {
+  if (!Number.isFinite(n)) return '—';
+  return Number(n).toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d > 0 ? 2 : 0 });
+};
+function escapeHTML(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
+// ---------- 6. INDICATORS ----------
 function ema(arr, p) {
   const k = 2 / (p + 1); let out = [];
   arr.forEach((v, i) => out.push(i ? v * k + out[i - 1] * (1 - k) : v));
@@ -143,6 +161,7 @@ function detectDivergence(closes) {
   return null;
 }
 
+// ---------- 7. TECHNICAL SCORING ----------
 function analyzeTF(candles, tf) {
   if (!candles || candles.length < 60) return null;
   const closes = candles.map(x => x.c);
@@ -256,6 +275,7 @@ async function analyzeAsset(asset) {
   };
 }
 
+// ---------- 8. NEWS & CALENDAR ----------
 const NEWS_FEEDS = [
   { name: 'Federal Reserve', url: 'https://www.federalreserve.gov/feeds/press_all.xml' },
   { name: 'BLS', url: 'https://www.bls.gov/feed/bls_latest.rss' },
@@ -333,7 +353,10 @@ function relevantNews(item, assetId) {
   const t = ((item.title || '') + ' ' + (item.source || '')).toLowerCase();
   const common = /federal reserve|fomc|fed |interest rate|cpi|ppi|pce|inflation|payroll|nfp|unemployment|dollar|iran|israel|geopolit|sanction|فدرال رزرو|تورم|ایران|اسرائیل/.test(t);
   if (['BTC', 'ETH', 'SOL', 'BNB', 'XRP'].includes(assetId)) return common || /bitcoin|ethereum|crypto|sec|etf|بیت.?کوین|رمزارز/.test(t);
-  if (assetId === 'XAU') return common || /gold|bullion|طلا/.test(t);
+  if (assetId === 'XAU' || assetId === 'G18') return common || /gold|bullion|طلا/.test(t);
+  if (assetId === 'XAG') return common || /silver|نقره/.test(t);
+  if (assetId === 'WTI') return /oil|crude|opec|eia|نفت|اوپک/.test(t) || common;
+  if (['IRR_USD', 'COIN'].includes(assetId)) return /iran|iranian|تحریم|ایران|دلار|ریال/.test(t) || common;
   return common;
 }
 
@@ -341,7 +364,10 @@ function eventRelevant(ev, assetId) {
   const t = ((ev.title || '') + ' ' + (ev.country || '')).toLowerCase();
   const usd = /united states|\bus\b|usd|federal|cpi|ppi|pce|payroll|employment|interest rate|fed|آمریکا|تورم|اشتغال|فدرال/.test(t);
   if (['BTC', 'ETH', 'SOL', 'BNB', 'XRP'].includes(assetId)) return usd || /crypto|bitcoin|رمزارز/.test(t);
-  if (assetId === 'XAU') return usd || /gold|طلا/.test(t);
+  if (assetId === 'XAU' || assetId === 'G18') return usd || /gold|طلا/.test(t);
+  if (assetId === 'XAG') return usd || /silver|نقره/.test(t);
+  if (assetId === 'WTI') return usd || /oil|crude|نفت/.test(t);
+  if (['IRR_USD', 'COIN'].includes(assetId)) return usd || /iran|ایران/.test(t);
   return usd;
 }
 
@@ -390,9 +416,111 @@ function scoreCalendarForAsset(assetId) {
 
 function scoreDataQuality(asset) {
   if (!asset.data) return { score: 0, maxScore: 100, reasons: ['داده در دسترس نیست'], quality: 'فاقد داده' };
-  return { score: 85, maxScore: 100, reasons: ['Binance public API'], quality: 'معتبر' };
+  return { score: 85, maxScore: 100, reasons: [asset.source + ' — قابل اعتماد'], quality: 'معتبر' };
 }
 
+// ---------- 9. IRAN, SILVER, OIL DATA FETCHERS ----------
+let iranData = { USD: null, G18: null, COIN: null, at: 0 };
+let silverData = { price: null, candles: null, at: 0 };
+let oilData = { price: null, candles: null, at: 0 };
+
+// Iran market: scrape tgju.org via allorigins proxy
+async function fetchIranMarket() {
+  try {
+    const url = 'https://www.tgju.org/';
+    const proxy = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url);
+    const r = await fetch(proxy, { cache: 'no-store' });
+    if (!r.ok) throw 0;
+    const html = await r.text();
+
+    // Parse prices from HTML - tgju uses specific data attributes
+    const extract = (key) => {
+      // Try multiple patterns - tgju structure varies
+      const patterns = [
+        new RegExp(`data-symbol="${key}"[^>]*>.*?<td[^>]*class="price"[^>]*>([0-9,]+)`, 'is'),
+        new RegExp(`"${key}".*?"price":([0-9.]+)`, 'i'),
+        new RegExp(`id="price-${key}"[^>]*>([0-9,]+)`, 'i')
+      ];
+      for (const p of patterns) {
+        const m = html.match(p);
+        if (m) return Number(m[1].replace(/,/g, ''));
+      }
+      return null;
+    };
+
+    // Alternative: parse from JSON-LD or table rows
+    const parseTable = () => {
+      const out = { USD: null, G18: null, COIN: null };
+      // Look for price patterns near known symbols
+      const usdMatch = html.match(/price_usd[^>]*>([0-9,]+)/i) || html.match(/"usd".*?"price":([0-9.]+)/i);
+      const g18Match = html.match(/price_gold18[^>]*>([0-9,]+)/i) || html.match(/"gold18".*?"price":([0-9.]+)/i);
+      const coinMatch = html.match(/price_coin[^>]*>([0-9,]+)/i) || html.match(/"coin".*?"price":([0-9.]+)/i);
+      if (usdMatch) out.USD = Number(usdMatch[1].replace(/,/g, ''));
+      if (g18Match) out.G18 = Number(g18Match[1].replace(/,/g, ''));
+      if (coinMatch) out.COIN = Number(coinMatch[1].replace(/,/g, ''));
+      return out;
+    };
+
+    const data = parseTable();
+    iranData = { ...data, at: Date.now() };
+    save(STORAGE.IRAN_DATA, iranData);
+    return iranData;
+  } catch (e) {
+    console.warn('Iran market fetch failed:', e);
+    return iranData;
+  }
+}
+
+// Silver: metals.live API (free, no CORS, JSON)
+async function fetchSilver() {
+  try {
+    const r = await fetch('https://api.metals.live/v1/spot/silver', { cache: 'no-store' });
+    if (!r.ok) throw 0;
+    const data = await r.json();
+    // Format: [{price: 30.5, ...}]
+    const price = Array.isArray(data) && data[0]?.price ? data[0].price : null;
+    if (price) {
+      silverData = { price, at: Date.now(), candles: null };
+    }
+    return silverData;
+  } catch (e) {
+    console.warn('Silver fetch failed:', e);
+    return silverData;
+  }
+}
+
+// Oil: Yahoo Finance via allorigins
+async function fetchOil() {
+  try {
+    const url = 'https://query1.finance.yahoo.com/v8/finance/chart/CL=F?interval=1d&range=1mo';
+    const proxy = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url);
+    const r = await fetch(proxy, { cache: 'no-store' });
+    if (!r.ok) throw 0;
+    const data = await r.json();
+    const result = data?.chart?.result?.[0];
+    if (!result) throw 0;
+    const price = result.meta?.regularMarketPrice;
+    const timestamps = result.timestamp || [];
+    const quotes = result.indicators?.quote?.[0] || {};
+    const candles = [];
+    for (let i = 0; i < timestamps.length; i++) {
+      if (quotes.open?.[i] != null && quotes.close?.[i] != null) {
+        candles.push({
+          t: timestamps[i] * 1000,
+          o: quotes.open[i], h: quotes.high[i], l: quotes.low[i],
+          c: quotes.close[i], v: quotes.volume?.[i] || 0
+        });
+      }
+    }
+    oilData = { price, candles, at: Date.now() };
+    return oilData;
+  } catch (e) {
+    console.warn('Oil fetch failed:', e);
+    return oilData;
+  }
+}
+
+// ---------- 10. SIGNAL GENERATION ----------
 function computeSignalLevels(analysis, direction) {
   const { price, atr: atrVal, support, resistance } = analysis;
   if (!atrVal || atrVal <= 0) return null;
@@ -515,6 +643,7 @@ function buildSignal(analysis, newsScore, calScore, dataScore) {
 }
 
 let lastScanResults = [];
+const sourcesStatus = {};
 
 function computeOpenRisk() {
   return load(STORAGE.ORDERS).filter(o => o.status === 'باز' && Number.isFinite(o.riskAmount)).reduce((s, o) => s + o.riskAmount, 0);
@@ -524,16 +653,29 @@ async function scanAll() {
   const status = $('scanStatus');
   const btn = $('scanBtn');
   btn.disabled = true;
-  status.textContent = 'در حال تازه‌سازی خبرها و تقویم...';
+  status.textContent = 'در حال تازه‌سازی خبرها، تقویم، بازار ایران، نقره و نفت...';
   $('netPill').textContent = 'در حال بررسی';
   $('netPill').className = 'pill muted';
 
-  await Promise.allSettled([loadNews(), loadCalendar()]);
+  // Parallel fetch all external data
+  const [newsRes, calRes, iranRes, silverRes, oilRes] = await Promise.allSettled([
+    loadNews(), loadCalendar(),
+    fetchIranMarket(), fetchSilver(), fetchOil()
+  ]);
 
-  status.textContent = 'در حال تحلیل تکنیکال...';
+  sourcesStatus.news = newsRes.status === 'fulfilled' ? 'ok' : 'fail';
+  sourcesStatus.calendar = calRes.status === 'fulfilled' ? 'ok' : 'fail';
+  sourcesStatus.iran = iranRes.status === 'fulfilled' && iranRes.value?.USD ? 'ok' : 'fail';
+  sourcesStatus.silver = silverRes.status === 'fulfilled' && silverRes.value?.price ? 'ok' : 'fail';
+  sourcesStatus.oil = oilRes.status === 'fulfilled' && oilRes.value?.price ? 'ok' : 'fail';
+  renderSources();
+
+  status.textContent = 'در حال تحلیل تکنیکال دارایی‌های کریپتو...';
 
   const signals = [];
-  for (const asset of SCANNABLE) {
+  // Crypto + XAU (Binance-based)
+  const binanceAssets = ASSETS.filter(a => a.data && a.symbol && !a.symbol.endsWith('_PROXY'));
+  for (const asset of binanceAssets) {
     status.textContent = `تحلیل ${asset.name}...`;
     const analysis = await analyzeAsset(asset);
     if (!analysis) continue;
@@ -543,15 +685,53 @@ async function scanAll() {
     signals.push(buildSignal(analysis, newsScore, calScore, dataScore));
   }
 
+  // Add info cards for Iran, Silver, Oil (price display only - no technical signal since no candles)
+  if (iranData.USD) signals.push({
+    asset: ASSETS.find(a => a.id === 'IRR_USD'),
+    decision: 'WAIT', score: 0,
+    direction: 'اطلاعات قیمت', reason: 'بازار ایران — فقط نمایش قیمت (تحلیل تکنیکال نیازمند داده کندلی است)',
+    currentPrice: iranData.USD, newsEffect: '—', calRisk: '—', technicalBias: '—',
+    allReasons: { tech: ['داده کندلی در دسترس نیست'], news: ['—'], cal: ['—'], data: ['tgju.org'] }
+  });
+  if (iranData.G18) signals.push({
+    asset: ASSETS.find(a => a.id === 'G18'),
+    decision: 'WAIT', score: 0,
+    direction: 'اطلاعات قیمت', reason: 'طلای ۱۸ عیار — فقط نمایش قیمت',
+    currentPrice: iranData.G18, newsEffect: '—', calRisk: '—', technicalBias: '—',
+    allReasons: { tech: ['داده کندلی در دسترس نیست'], news: ['—'], cal: ['—'], data: ['tgju.org'] }
+  });
+  if (iranData.COIN) signals.push({
+    asset: ASSETS.find(a => a.id === 'COIN'),
+    decision: 'WAIT', score: 0,
+    direction: 'اطلاعات قیمت', reason: 'سکه امامی — فقط نمایش قیمت',
+    currentPrice: iranData.COIN, newsEffect: '—', calRisk: '—', technicalBias: '—',
+    allReasons: { tech: ['داده کندلی در دسترس نیست'], news: ['—'], cal: ['—'], data: ['tgju.org'] }
+  });
+  if (silverData.price) signals.push({
+    asset: ASSETS.find(a => a.id === 'XAG'),
+    decision: 'WAIT', score: 0,
+    direction: 'اطلاعات قیمت', reason: `نقره جهانی — قیمت لحظه‌ای: $${fmt(silverData.price, 2)}`,
+    currentPrice: silverData.price, newsEffect: '—', calRisk: '—', technicalBias: '—',
+    allReasons: { tech: ['داده کندلی در دسترس نیست'], news: ['—'], cal: ['—'], data: ['metals.live'] }
+  });
+  if (oilData.price) signals.push({
+    asset: ASSETS.find(a => a.id === 'WTI'),
+    decision: 'WAIT', score: 0,
+    direction: 'اطلاعات قیمت', reason: `نفت WTI — قیمت لحظه‌ای: $${fmt(oilData.price, 2)}`,
+    currentPrice: oilData.price, newsEffect: '—', calRisk: '—', technicalBias: '—',
+    allReasons: { tech: ['داده کندلی در دسترس نیست'], news: ['—'], cal: ['—'], data: ['Yahoo Finance'] }
+  });
+
   lastScanResults = signals;
   save(STORAGE.SIGNALS, { at: Date.now(), signals });
+  save(STORAGE.SCAN, { at: Date.now(), count: signals.length });
 
   renderDashboard();
   renderSignals(signals);
   renderNews();
   renderCalendar();
 
-  const actionable = signals.filter(s => s.decision !== 'WAIT').length;
+  const actionable = signals.filter(s => s.decision !== 'WAIT' && s.score > 0).length;
   status.textContent = `اسکن کامل شد: ${signals.length} دارایی | ${actionable} سیگنال اجرایی | ${new Date().toLocaleString('fa-IR')}`;
   $('netPill').textContent = actionable ? `${actionable} فرصت فعال` : 'داده دریافت شد';
   $('netPill').className = 'pill ' + (actionable ? 'positive' : 'muted');
@@ -559,11 +739,32 @@ async function scanAll() {
   btn.disabled = false;
 }
 
+// ---------- 11. UI RENDERING ----------
+function renderSources() {
+  const grid = $('sourcesGrid');
+  if (!grid) return;
+  const items = [
+    { name: 'Binance (کریپتو)', key: 'binance', status: 'ok' },
+    { name: 'RSS خبری', key: 'news', status: sourcesStatus.news || 'pending' },
+    { name: 'تقویم اقتصادی', key: 'calendar', status: sourcesStatus.calendar || 'pending' },
+    { name: 'بازار ایران (tgju)', key: 'iran', status: sourcesStatus.iran || 'pending' },
+    { name: 'نقره (metals.live)', key: 'silver', status: sourcesStatus.silver || 'pending' },
+    { name: 'نفت (Yahoo)', key: 'oil', status: sourcesStatus.oil || 'pending' }
+  ];
+  grid.innerHTML = items.map(i => `
+    <div class="source-item">
+      <div class="source-dot ${i.status}"></div>
+      <div class="source-name">${i.name}</div>
+      <div class="source-status">${i.status === 'ok' ? 'فعال' : i.status === 'fail' ? 'خطا' : 'در انتظار'}</div>
+    </div>
+  `).join('');
+}
+
 function renderDashboard() {
   const openRisk = computeOpenRisk();
   const freeRisk = account.balance * account.maxTotalOpenRisk - openRisk;
   const openCount = load(STORAGE.ORDERS).filter(o => o.status === 'باز').length;
-  const actionable = lastScanResults.filter(s => s.decision !== 'WAIT');
+  const actionable = lastScanResults.filter(s => s.decision !== 'WAIT' && s.score > 0);
   const best = actionable.sort((a, b) => b.score - a.score)[0];
 
   $('dBalance').textContent = fmt(account.balance, 2) + ' USDT';
@@ -574,48 +775,52 @@ function renderDashboard() {
   $('dSignals').textContent = actionable.length;
   $('dBest').innerHTML = best
     ? `<b>${best.asset.name}</b> — ${best.decision} — امتیاز ${best.score.toFixed(1)} — ورود ${fmt(best.entry, 2)}`
-    : '<span style="color:#8394ac">فرصتی یافت نشد</span>';
+    : '<span style="color:var(--text-muted)">فرصتی یافت نشد</span>';
 }
 
 function renderSignals(signals) {
   const container = $('signals');
-  if (!signals.length) { container.innerHTML = '<div class="empty">هیچ دارایی با داده معتبر یافت نشد.</div>'; return; }
+  if (!signals.length) { container.innerHTML = '<div class="empty"><p>هیچ دارایی با داده معتبر یافت نشد.</p></div>'; return; }
   container.innerHTML = signals.map(s => renderSignalCard(s)).join('');
 }
 
 function renderSignalCard(s) {
   const isWait = s.decision === 'WAIT';
+  const isInfo = !s.score || s.score === 0; // Price info card (Iran, Silver, Oil)
   const color = isWait ? 'muted' : (s.direction === 'Long' || s.side === 'BUY' ? 'positive' : 'negative');
   const decisionLabel = isWait ? 'WAIT' : s.decision;
   const dirLabel = isWait ? (s.direction || 'خنثی') : s.direction;
+  const cardClass = !isWait && s.side === 'BUY' ? 'buy-signal' : !isWait && s.side === 'SELL' ? 'sell-signal' : '';
 
-  if (isWait) {
-    return `<article class="signal">
-      <div class="orderhead"><h3>${s.asset.name}/USDT</h3><span class="pill muted">${s.asset.note || s.asset.market}</span></div>
-      <div class="decision" style="color:#ffaa55">WAIT <small style="font-size:11px;color:#aab8ca">| امتیاز: ${s.score.toFixed(1)}</small></div>
+  if (isInfo || isWait) {
+    return `<article class="signal ${cardClass}">
+      <div class="orderhead"><h3>${escapeHTML(s.asset.name)}</h3><span class="pill ${color}">${isInfo ? 'قیمت' : 'WAIT'}</span></div>
+      <div class="decision" style="color:${isInfo ? 'var(--text)' : 'var(--warning)'}">
+        ${isInfo ? fmt(s.currentPrice) : 'WAIT'}
+        <small style="font-size:11px;color:var(--text-muted)">| ${isInfo ? 'فقط نمایش' : 'امتیاز: ' + s.score.toFixed(1)}</small>
+      </div>
       <div class="kv">
+        <span>منبع داده</span><b>${escapeHTML(s.asset.source || '—')}</b>
         <span>سوگیری تکنیکال</span><b>${s.technicalBias || '—'}</b>
         <span>اثر اخبار</span><b>${s.newsEffect || '—'}</b>
         <span>ریسک تقویم</span><b>${s.calRisk || '—'}</b>
       </div>
       <p style="margin-top:8px"><b>دلیل:</b> ${escapeHTML(s.reason)}</p>
-      <details style="margin-top:6px;font-size:11px;color:#93a3b9"><summary>جزئیات امتیاز</summary>
+      <details style="margin-top:6px;font-size:11.5px;color:var(--text-muted)"><summary>جزئیات</summary>
         <div style="margin-top:4px"><b>تکنیکال:</b> ${(s.allReasons?.tech || []).slice(0,3).join(' | ') || '—'}</div>
-        <div><b>اخبار:</b> ${(s.allReasons?.news || []).join(' | ') || '—'}</div>
-        <div><b>تقویم:</b> ${(s.allReasons?.cal || []).join(' | ') || '—'}</div>
+        <div><b>داده:</b> ${(s.allReasons?.data || []).join(' | ') || '—'}</div>
       </details>
-      ${!s.asset.data ? `<div class="notice" style="margin-top:8px">⚠ ${escapeHTML(s.asset.note || 'داده در دسترس نیست')}</div>` : ''}
     </article>`;
   }
 
-  return `<article class="signal" style="border-color:${s.side==='BUY'?'#2d6b4f':'#6b2d2d'}">
-    <div class="orderhead"><h3>${s.asset.name}/USDT</h3><span class="pill ${color}">${decisionLabel}</span></div>
-    <div class="decision" style="color:${s.side==='BUY'?'#3dd6a2':'#ff7777'}">${decisionLabel} <small style="font-size:11px;color:#aab8ca">| ${dirLabel} | امتیاز ${s.score.toFixed(1)}</small></div>
+  return `<article class="signal ${cardClass}">
+    <div class="orderhead"><h3>${escapeHTML(s.asset.name)}</h3><span class="pill ${color}">${decisionLabel}</span></div>
+    <div class="decision" style="color:${s.side==='BUY'?'var(--accent)':'var(--danger)'}">${decisionLabel} <small style="font-size:11px;color:var(--text-muted)">| ${dirLabel} | امتیاز ${s.score.toFixed(1)}</small></div>
     <div class="kv">
       <span>بازار</span><b>${s.market}</b>
       <span>قیمت فعلی</span><b>${fmt(s.currentPrice)}</b>
-      <span>نقطه ورود</span><b style="color:#72ddc5">${fmt(s.entry)}</b>
-      <span>حد ضرر</span><b style="color:#ff7777">${fmt(s.sl)}</b>
+      <span>نقطه ورود</span><b style="color:var(--accent)">${fmt(s.entry)}</b>
+      <span>حد ضرر</span><b style="color:var(--danger)">${fmt(s.sl)}</b>
       <span>حد سود ۱</span><b>${fmt(s.tp1)}</b>
       <span>حد سود ۲</span><b>${fmt(s.tp2)}</b>
       <span>حد سود ۳</span><b>${fmt(s.tp3)}</b>
@@ -630,11 +835,11 @@ function renderSignalCard(s) {
     </div>
     <p style="margin-top:8px"><b>دلیل ورود:</b> ${escapeHTML(s.reason)}</p>
     <p><b>شرط ابطال:</b> ${escapeHTML(s.invalidation)}</p>
-    <div style="margin-top:10px;display:flex;gap:7px;flex-wrap:wrap">
-      <button class="primary" onclick='saveSignalAsOrder(${JSON.stringify(s).replace(/'/g, "&#39;")})'>💾 ثبت به‌عنوان سفارش</button>
-      <button class="secondary" onclick='copySignal(${JSON.stringify(s).replace(/'/g, "&#39;")})'>📋 کپی برای LBank</button>
+    <div class="signal-actions">
+      <button class="btn-primary" onclick='saveSignalAsOrder(${JSON.stringify(s).replace(/'/g, "&#39;")})'>💾 ثبت سفارش</button>
+      <button class="btn-secondary" onclick='copySignal(${JSON.stringify(s).replace(/'/g, "&#39;")})'>📋 کپی</button>
     </div>
-    <details style="margin-top:6px;font-size:11px;color:#93a3b9"><summary>جزئیات امتیاز</summary>
+    <details style="margin-top:8px;font-size:11.5px;color:var(--text-muted)"><summary>جزئیات امتیاز</summary>
       <div style="margin-top:4px"><b>تکنیکال:</b> ${(s.allReasons?.tech || []).slice(0,4).join(' | ')}</div>
       <div><b>اخبار:</b> ${(s.allReasons?.news || []).join(' | ')}</div>
       <div><b>تقویم:</b> ${(s.allReasons?.cal || []).join(' | ')}</div>
@@ -660,7 +865,7 @@ window.saveSignalAsOrder = (s) => {
 };
 
 window.copySignal = (s) => {
-  const txt = `${s.asset.name}/USDT — ${s.decision} ${s.direction}
+  const txt = `${s.asset.name} — ${s.decision} ${s.direction}
 ورود: ${fmt(s.entry)}
 SL: ${fmt(s.sl)}
 TP1: ${fmt(s.tp1)} | TP2: ${fmt(s.tp2)} | TP3: ${fmt(s.tp3)}
@@ -677,11 +882,11 @@ function renderNews() {
     const dir = newsDirection(x.title);
     const dirLabel = dir > 0 ? 'مثبت' : dir < 0 ? 'منفی' : 'خنثی';
     const dirColor = dir > 0 ? 'positive' : dir < 0 ? 'negative' : 'muted';
-    return `<div class="order">
-      <div class="orderhead"><b>${escapeHTML(x.title)}</b><span class="pill muted">${escapeHTML(x.feed)}</span></div>
-      <div style="color:#93a5bd;margin-top:5px;font-size:11px">${escapeHTML(x.date ? new Date(x.date).toLocaleString('fa-IR') : '—')} • ${escapeHTML(x.source)}</div>
-      <div class="impact"><b>جهت:</b> <span class="${dirColor}">${dirLabel}</span></div>
-      ${x.link && /^https?:\/\//i.test(x.link) ? `<a href="${encodeURI(x.link)}" target="_blank" rel="noopener" style="color:#61d8bf;font-size:11px">باز کردن منبع ↗</a>` : ''}
+    return `<div class="news-item">
+      <h4>${escapeHTML(x.title)}</h4>
+      <div class="news-meta">${escapeHTML(x.date ? new Date(x.date).toLocaleString('fa-IR') : '—')} • ${escapeHTML(x.source)} • <span class="pill muted">${escapeHTML(x.feed)}</span></div>
+      <div class="news-impact"><b>جهت:</b> <span class="${dirColor}">${dirLabel}</span></div>
+      ${x.link && /^https?:\/\//i.test(x.link) ? `<a href="${encodeURI(x.link)}" target="_blank" rel="noopener" class="news-link">باز کردن منبع ↗</a>` : ''}
     </div>`;
   }).join('');
   $('newsStatus').textContent = `${latestNews.length} خبر | ${new Date(latestNewsAt).toLocaleString('fa-IR')}`;
@@ -693,7 +898,7 @@ function renderCalendar() {
   const tehranDate = v => { const d = new Date(v); return isNaN(d.getTime()) ? '—' : new Intl.DateTimeFormat('fa-IR', { timeZone: 'Asia/Tehran', dateStyle: 'short', timeStyle: 'short' }).format(d); };
   rows.innerHTML = latestCalendar.slice(0, 30).map(x => {
     const imp = String(x.impact).toLowerCase();
-    const impClass = imp === 'high' ? 'negative' : imp === 'medium' ? 'muted' : 'positive';
+    const impClass = imp === 'high' ? 'negative' : imp === 'medium' ? 'warning' : 'positive';
     return `<tr>
       <td>${escapeHTML(tehranDate(x.date))}</td>
       <td>${escapeHTML(x.country)}</td>
@@ -708,6 +913,7 @@ function renderCalendar() {
   $('calendarStatus').textContent = `${latestCalendar.length} رویداد | ${upcoming} آینده | ${new Date(latestCalendarAt).toLocaleString('fa-IR')}`;
 }
 
+// ---------- 12. ORDERS ----------
 function renderOrders() {
   const orders = load(STORAGE.ORDERS);
   const container = $('orders');
@@ -718,7 +924,7 @@ function renderOrders() {
         <b>${escapeHTML(o.symbol)} • ${escapeHTML(o.market)} • ${escapeHTML(o.side)} • ${escapeHTML(o.orderType || '—')}</b>
         <span class="pill ${o.status === 'باز' ? 'positive' : 'muted'}">${escapeHTML(o.status)}</span>
       </div>
-      <div class="kv" style="margin-top:6px">
+      <div class="kv">
         <span>ورود</span><b>${fmt(o.entry)}</b>
         <span>SL</span><b>${fmt(o.stop)}</b>
         <span>TP1</span><b>${fmt(o.target1)}</b>
@@ -727,12 +933,12 @@ function renderOrders() {
         <span>ریسک</span><b>${fmt(o.riskAmount || 0, 2)} USDT</b>
       </div>
       ${o.status === 'بسته شده' ? `<div class="resultline">نتیجه: ${escapeHTML(o.outcome || '—')} | PnL: ${fmt(o.pnl || 0, 2)} USDT</div>` : ''}
-      <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
-        ${o.status !== 'بسته شده' ? `<button class="secondary" onclick="setOrderStatus(${i},'باز')">باز</button>` : ''}
-        ${o.status !== 'بسته شده' ? `<button class="secondary" onclick="setOrderStatus(${i},'لغو شده')">لغو</button>` : ''}
-        ${o.status === 'باز' ? `<button class="secondary" onclick="setOrderStatus(${i},'در انتظار اجرا')">ثبت در LBank</button>` : ''}
-        ${o.status !== 'بسته شده' ? `<button class="primary" onclick="closeTrade(${i})">بستن و ثبت نتیجه</button>` : ''}
-        <button class="secondary" onclick="deleteOrder(${i})">حذف</button>
+      <div class="order-actions">
+        ${o.status !== 'بسته شده' ? `<button class="btn-secondary" onclick="setOrderStatus(${i},'باز')">باز</button>` : ''}
+        ${o.status !== 'بسته شده' ? `<button class="btn-secondary" onclick="setOrderStatus(${i},'لغو شده')">لغو</button>` : ''}
+        ${o.status === 'باز' ? `<button class="btn-secondary" onclick="setOrderStatus(${i},'در انتظار اجرا')">ثبت در LBank</button>` : ''}
+        ${o.status !== 'بسته شده' ? `<button class="btn-primary" onclick="closeTrade(${i})">بستن</button>` : ''}
+        <button class="btn-secondary" onclick="deleteOrder(${i})">حذف</button>
       </div>
     </div>
   `).join('');
@@ -773,6 +979,7 @@ function renderPerformance() {
   $('perfR').textContent = avgR === null ? '—' : avgR.toFixed(2) + 'R';
 }
 
+// ---------- 13. SETTINGS ----------
 function renderSettings() {
   $('setBalance').value = account.balance;
   $('setRisk').value = (account.riskPerTrade * 100).toFixed(2);
@@ -796,28 +1003,69 @@ $('settingsForm').onsubmit = (e) => {
   alert('تنظیمات ذخیره شد');
 };
 
+// ---------- 14. NAVIGATION ----------
+const pageTitles = {
+  dashboard: ['داشبورد', 'نمای کلی حساب و بازار'],
+  signals: ['سیگنال‌ها', 'سیگنال‌های اجرایی با حجم و ریسک محاسبه‌شده'],
+  orders: ['سفارش‌ها', 'دفتر سفارش‌های ثبت‌شده'],
+  news: ['اخبار', 'اخبار اقتصاد کلان و ژئوپلیتیک'],
+  calendar: ['تقویم اقتصادی', 'رویدادهای مهم پیش رو'],
+  performance: ['کارنامه', 'آمار معاملات بسته‌شده'],
+  settings: ['تنظیمات', 'پیکربندی حساب و ریسک']
+};
+
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', (e) => {
+    e.preventDefault();
+    const section = item.dataset.section;
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    item.classList.add('active');
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    $('view-' + section).classList.add('active');
+    const [title, sub] = pageTitles[section] || ['', ''];
+    $('pageTitle').textContent = title;
+    $('pageSubtitle').textContent = sub;
+    // Close mobile sidebar
+    $('sidebar').classList.remove('open');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});
+
+// Mobile menu
+$('menuBtn').onclick = () => $('sidebar').classList.toggle('open');
+
+// Theme toggle
+$('themeToggle').onclick = () => {
+  const current = document.documentElement.getAttribute('data-theme');
+  applyTheme(current === 'dark' ? 'light' : 'dark');
+};
+
+// ---------- 15. EXPORT ----------
 $('export').onclick = () => {
   const data = {
     account, orders: load(STORAGE.ORDERS), signals: load(STORAGE.SIGNALS),
-    news: load(STORAGE.NEWS), calendar: load(STORAGE.CAL), exportedAt: Date.now()
+    news: load(STORAGE.NEWS), calendar: load(STORAGE.CAL), iranData, silverData, oilData,
+    exportedAt: Date.now()
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
   a.download = `trading-analyst-v5-${Date.now()}.json`; a.click();
 };
 
-function escapeHTML(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-
+// ---------- 16. INIT ----------
 function init() {
   try {
     const n = JSON.parse(localStorage.getItem(STORAGE.NEWS) || 'null');
     if (n && Array.isArray(n.items)) { latestNews = n.items; latestNewsAt = n.at || 0; }
     const c = JSON.parse(localStorage.getItem(STORAGE.CAL) || 'null');
     if (c && Array.isArray(c.items)) { latestCalendar = c.items; latestCalendarAt = c.at || 0; }
+    const ir = JSON.parse(localStorage.getItem(STORAGE.IRAN_DATA) || 'null');
+    if (ir) iranData = ir;
   } catch {}
   renderSettings();
   renderOrders();
   renderDashboard();
+  renderSources();
   if (latestNews.length) renderNews();
   if (latestCalendar.length) renderCalendar();
   $('scanBtn').onclick = scanAll;
