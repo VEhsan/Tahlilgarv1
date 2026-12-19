@@ -1,18 +1,135 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
-<title>AI Trading Analyst v7</title>
-<link rel="manifest" href="manifest.json"/>
-<meta name="theme-color" content="#0b1220"/>
-<meta name="apple-mobile-web-app-capable" content="yes"/>
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%230b1220'/%3E%3Ctext y='72' x='50' font-size='60' text-anchor='middle' fill='%2300d4a0'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E"/>
-<link rel="stylesheet" href="styles.css"/>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI Trading Analyst — v5</title>
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b1220">
 </head>
 <body>
-<div id="app"></div>
-<script src="app.js" defer></script>
+
+<header>
+  <div>
+    <div class="eyebrow">PERSONAL MARKET INTELLIGENCE • v5</div>
+    <h1>AI Trading Analyst</h1>
+    <p>موتور سیگنال‌دهی اجرایی — تکنیکال، اخبار، تقویم اقتصادی، مدیریت ریسک</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start">
+    <span id="netPill" class="pill muted">آماده</span>
+    <span class="pill muted"><span id="analysisTime">—</span></span>
+  </div>
+</header>
+
+<main>
+
+  <section class="panel">
+    <div class="sectionhead">
+      <div><h2>داشبورد حساب</h2><p>صرافی: <b>LBank</b> | موجودی مرجع و ریسک</p></div>
+    </div>
+    <div class="stats">
+      <article><small>موجودی</small><strong id="dBalance">145 USDT</strong><em>قابل ویرایش در تنظیمات</em></article>
+      <article><small>ریسک پایه (0.5%)</small><strong id="dBaseRisk">0.73 USDT</strong><em>هر معامله</em></article>
+      <article><small>ریسک باز</small><strong id="dOpenRisk">0 USDT</strong><em>معاملات فعال</em></article>
+      <article><small>ریسک آزاد</small><strong id="dFreeRisk">2.90 USDT</strong><em>ظرفیت باقی‌مانده</em></article>
+    </div>
+    <div class="stats" style="margin-top:8px">
+      <article><small>معاملات باز</small><strong id="dOpenCount">0 / 1</strong></article>
+      <article><small>سیگنال‌های فعال</small><strong id="dSignals">0</strong></article>
+      <article style="grid-column:span 2"><small>بهترین فرصت فعلی</small><strong id="dBest" style="font-size:14px">—</strong></article>
+    </div>
+  </section>
+
+  <section class="panel hero">
+    <div>
+      <h2>اسکن جامع بازار</h2>
+      <p>خبرها و تقویم تازه می‌شوند، سپس تمام دارایی‌های دارای داده تحلیل و سیگنال اجرایی صادر می‌گردد.</p>
+    </div>
+    <button id="scanBtn" class="primary">⌕ شروع اسکن کامل</button>
+    <div class="status" id="scanStatus">هنوز اسکنی اجرا نشده است.</div>
+  </section>
+
+  <section class="panel">
+    <div class="sectionhead">
+      <div><h2>سیگنال‌های اجرایی</h2><p>BUY NOW / SELL NOW / LIMIT / STOP / WAIT — با حجم و ریسک محاسبه‌شده</p></div>
+    </div>
+    <div id="signals" class="signalgrid">
+      <div class="empty">برای دریافت سیگنال، اسکن را اجرا کنید.</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="sectionhead">
+      <div><h2>دفتر سفارش‌ها</h2><p>ثبت دستی — بدون اتصال به LBank</p></div>
+      <button id="export" class="secondary">📥 پشتیبان JSON</button>
+    </div>
+    <div id="orders" class="orders"><div class="empty">سفارشی ثبت نشده است.</div></div>
+  </section>
+
+  <section class="panel">
+    <div class="sectionhead">
+      <div><h2>اخبار اقتصاد کلان و ژئوپلیتیک</h2><p id="newsStatus">دریافت از RSS عمومی — تحلیل قاعده‌محور</p></div>
+      <button id="newsRefresh" class="secondary">تازه‌سازی خبر</button>
+    </div>
+    <div id="news" class="orders"><div class="empty">خبری دریافت نشده.</div></div>
+  </section>
+
+  <section class="panel">
+    <div class="sectionhead">
+      <div><h2>تقویم اقتصادی</h2><p id="calendarStatus">ساعت تهران — منبع Forex Factory</p></div>
+      <button id="calendarRefresh" class="secondary">تازه‌سازی تقویم</button>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>زمان</th><th>کشور</th><th>رویداد</th><th>اهمیت</th><th>قبلی</th><th>پیش‌بینی</th><th>واقعی</th></tr></thead>
+        <tbody id="calendarRows"><tr><td colspan="7">برای دریافت، دکمه را بزنید.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="sectionhead"><div><h2>کارنامه معاملات</h2><p>آمار از معاملات بسته‌شده همین مرورگر</p></div></div>
+    <div class="stats">
+      <article><small>تعداد</small><strong id="perfCount">0</strong></article>
+      <article><small>درصد برد</small><strong id="perfWin">—</strong></article>
+      <article><small>سود/زیان</small><strong id="perfPnl">0 USDT</strong></article>
+      <article><small>میانگین R</small><strong id="perfR">—</strong></article>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="sectionhead"><div><h2>تنظیمات حساب و ریسک</h2><p>تغییرات در مرورگر شما ذخیره می‌شود</p></div></div>
+    <form id="settingsForm" class="formgrid">
+      <label>موجودی (USDT)<input type="number" id="setBalance" step="0.01" value="145"></label>
+      <label>ریسک هر معامله (%)<input type="number" id="setRisk" step="0.01" value="0.50"></label>
+      <label>حداکثر ریسک هر معامله (%)<input type="number" id="setMaxRisk" step="0.01" value="1.00"></label>
+      <label>حداکثر ریسک کل (%)<input type="number" id="setTotalRisk" step="0.01" value="2.00"></label>
+      <label>اهرم<input type="number" id="setLeverage" step="1" value="1"></label>
+      <label>حداکثر معاملات باز<input type="number" id="setMaxTrades" step="1" value="1"></label>
+      <label>حداقل R:R<input type="number" id="setMinRR" step="0.1" value="2.0"></label>
+      <button type="submit" class="primary">💾 ذخیره تنظیمات</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>قوانین نسخه ۵</h2>
+    <ul class="rules">
+      <li>موتور امتیازدهی وزن‌دار: تکنیکال ۵۰٪ + اخبار ۲۵٪ + تقویم ۱۵٪ + کیفیت داده ۱۰٪</li>
+      <li>سیگنال اجرایی فقط در صورت امتیاز ≥ ۷۵ و R:R ≥ ۲ صادر می‌شود</li>
+      <li>رویداد مهم اقتصادی در ۲ ساعت آینده → خودکار WAIT</li>
+      <li>حجم بر اساس ATR و فاصله SL محاسبه می‌شود، نه بر اساس موجودی</li>
+      <li>بازارهای بدون داده (نقره، نفت، بازار ایران) شفاف اعلام می‌شوند — سیگنال جعلی صادر نمی‌شود</li>
+      <li>طلا از طریق PAXG (توکن با پشتوانه طلا) در Binance ردیابی می‌شود</li>
+      <li>هیچ سفارشی به‌صورت خودکار به LBank ارسال نمی‌شود — ثبت کاملاً دستی است</li>
+      <li>داده‌ها در مرورگر شما ذخیره می‌شوند — مرتباً پشتیبان بگیرید</li>
+    </ul>
+  </section>
+
+</main>
+
+<footer>AI Trading Analyst v5 • نسخه آزمایشی • تصمیم نهایی با کاربر است • این ابزار توصیه مالی نیست</footer>
+
+<script src="app.js"></script>
 </body>
 </html>
