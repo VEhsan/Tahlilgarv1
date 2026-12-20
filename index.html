@@ -7,16 +7,737 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Trading v5">
-  <meta name="description" content="تحلیل بازارهای مالی با موتور تکنیکال، اخبار و تقویم اقتصادی">
   <title>AI Trading Analyst v5</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <style>
+    /* ========== RESET & BASE ========== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html {
+      color-scheme: dark;
+      background-color: #070b14;
+      height: 100%;
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+    :root {
+      --bg: #070b14;
+      --bg-2: #0a0f1c;
+      --card: #111827;
+      --card-2: #1a2234;
+      --card-3: #212b42;
+      --border: #1f2a3f;
+      --border-2: #2a3852;
+      --text: #f1f5fb;
+      --text-2: #94a3b8;
+      --text-3: #64748b;
+      --green: #10b981;
+      --green-2: #34d399;
+      --green-dark: #059669;
+      --red: #ef4444;
+      --red-2: #f87171;
+      --orange: #f59e0b;
+      --blue: #3b82f6;
+      --purple: #8b5cf6;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,.4);
+      --shadow: 0 6px 20px rgba(0,0,0,.5);
+      --shadow-lg: 0 16px 48px rgba(0,0,0,.65);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --radius-xs: 8px;
+      --ease: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --bg-2: #e8eef6;
+      --card: #ffffff;
+      --card-2: #f5f8fc;
+      --card-3: #e9eef6;
+      --border: #dde5ef;
+      --border-2: #c8d3e0;
+      --text: #0c1420;
+      --text-2: #475569;
+      --text-3: #94a3b8;
+      --shadow-sm: 0 1px 3px rgba(15,23,42,.08);
+      --shadow: 0 6px 20px rgba(15,23,42,.12);
+      --shadow-lg: 0 16px 48px rgba(15,23,42,.18);
+    }
+    body {
+      font-family: 'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.7;
+      background-color: var(--bg);
+      color: var(--text);
+      direction: rtl;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+      min-height: 100vh;
+      transition: background-color .3s ease, color .3s ease;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+    a { color: inherit; text-decoration: none; }
+    img, svg { display: block; max-width: 100%; }
+
+    /* ========== SIDEBAR ========== */
+    .sidebar {
+      position: fixed;
+      top: 0; right: 0;
+      width: 260px; height: 100vh;
+      background: linear-gradient(180deg, #0d1524 0%, #080d18 100%);
+      border-left: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      padding: calc(20px + env(safe-area-inset-top)) 16px 16px;
+      z-index: 60;
+      transition: transform .35s var(--ease);
+      box-shadow: -4px 0 32px rgba(0,0,0,.4);
+      overflow-y: auto;
+    }
+    [data-theme="light"] .sidebar {
+      background: linear-gradient(180deg, #ffffff 0%, #f5f8fc 100%);
+      box-shadow: -4px 0 32px rgba(15,23,42,.08);
+    }
+    .brand {
+      display: flex; align-items: center; gap: 12px;
+      padding: 4px 6px 18px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--green) 0%, var(--green-dark) 100%);
+      color: #fff;
+      display: grid; place-items: center;
+      box-shadow: 0 8px 24px rgba(16,185,129,.45), 0 0 0 1px rgba(255,255,255,.1) inset;
+      flex-shrink: 0;
+    }
+    .brand-name { font-size: 15px; font-weight: 800; color: var(--text); letter-spacing: -.01em; }
+    .brand-sub { font-size: 10.5px; color: var(--text-3); letter-spacing: .04em; text-transform: uppercase; font-weight: 600; }
+    .nav { display: flex; flex-direction: column; gap: 3px; flex: 1; margin-top: 10px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 11px;
+      padding: 11px 12px;
+      border-radius: var(--radius-xs);
+      color: var(--text-2);
+      font-size: 13.5px; font-weight: 500;
+      cursor: pointer;
+      position: relative;
+      transition: all .18s var(--ease);
+    }
+    .nav-item:hover { background: var(--card-2); color: var(--text); }
+    .nav-item.active {
+      background: linear-gradient(90deg, rgba(16,185,129,.16), rgba(16,185,129,.02));
+      color: var(--green-2);
+    }
+    .nav-item.active::before {
+      content: '';
+      position: absolute;
+      right: 0; top: 22%; bottom: 22%;
+      width: 3px;
+      background: var(--green);
+      border-radius: 2px 0 0 2px;
+      box-shadow: 0 0 12px var(--green);
+    }
+    .nav-ico { flex-shrink: 0; }
+    .theme-toggle {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 12px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xs);
+      color: var(--text-2);
+      font-size: 12.5px; font-weight: 600;
+      cursor: pointer;
+      margin-top: 12px;
+      transition: all .18s var(--ease);
+    }
+    .theme-toggle:hover { background: var(--card-3); color: var(--text); border-color: var(--border-2); }
+    .sidebar-backdrop {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.65);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 55;
+    }
+    .sidebar-backdrop.show { display: block; }
+
+    /* ========== LAYOUT ========== */
+    .main-wrap {
+      margin-right: 260px;
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      display: flex; align-items: center; gap: 14px;
+      padding: calc(12px + env(safe-area-inset-top)) 24px 12px;
+      background: rgba(7, 11, 20, .85);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border-bottom: 1px solid var(--border);
+    }
+    [data-theme="light"] .topbar { background: rgba(241,245,249,.88); }
+    .page-title { font-size: 17px; font-weight: 800; flex: 1; letter-spacing: -.01em; color: var(--text); }
+    .clock-wrap {
+      display: flex; align-items: center; gap: 7px;
+      padding: 6px 12px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: var(--text-2);
+    }
+    .clock {
+      font-family: 'SF Mono', 'Menlo', 'Consolas', monospace;
+      font-size: 12.5px; font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .menu-btn {
+      display: none;
+      align-items: center; justify-content: center;
+      width: 40px; height: 40px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .view {
+      flex: 1;
+      max-width: 1320px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 24px 32px;
+    }
+    .footer {
+      padding: 16px 24px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--text-3);
+      border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
+    }
+    .footer-sep { opacity: .4; }
+
+    /* ========== HERO ========== */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      border-radius: 22px;
+      padding: 30px 26px;
+      margin-bottom: 22px;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(16,185,129,.28), transparent 55%),
+        radial-gradient(circle at 85% 80%, rgba(59,130,246,.22), transparent 55%),
+        linear-gradient(135deg, #0c1628 0%, #142038 50%, #0a1220 100%);
+      border: 1px solid rgba(16,185,129,.25);
+      box-shadow: 0 20px 56px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.04) inset;
+      min-height: 250px;
+    }
+    [data-theme="light"] .hero {
+      background: linear-gradient(135deg, #1e293b 0%, #334155 55%, #0f172a 100%);
+      border-color: rgba(16,185,129,.4);
+    }
+    .hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+      background-size: 38px 38px;
+      pointer-events: none;
+    }
+    .hero-content {
+      position: relative; z-index: 2;
+      display: flex; flex-direction: column; gap: 16px;
+      max-width: 620px;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px;
+      background: rgba(16,185,129,.15);
+      border: 1px solid rgba(16,185,129,.35);
+      color: var(--green-2);
+      border-radius: 20px;
+      font-size: 11.5px; font-weight: 700;
+      width: fit-content;
+      backdrop-filter: blur(8px);
+    }
+    .hero-badge-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 12px var(--green);
+      animation: pulseDot 2s infinite;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: .45; transform: scale(1.4); }
+    }
+    .hero-title {
+      font-size: 28px; font-weight: 800;
+      color: #fff;
+      letter-spacing: -.025em;
+      line-height: 1.25;
+      text-shadow: 0 4px 24px rgba(0,0,0,.4);
+    }
+    .hero-sub {
+      font-size: 13.5px;
+      color: #94a3b8;
+      line-height: 1.75;
+      max-width: 500px;
+    }
+    .hero-actions {
+      display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+      margin-top: 4px;
+    }
+    .scan-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      height: 54px;
+      padding: 0 28px;
+      background: linear-gradient(135deg, #10b981 0%, #059669 55%, #047857 100%);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      font-family: inherit;
+      font-size: 15px; font-weight: 800;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 10px 28px rgba(16,185,129,.5), 0 0 0 1px rgba(255,255,255,.15) inset;
+      transition: all .22s var(--ease);
+      white-space: nowrap;
+    }
+    .scan-btn::before {
+      content: '';
+      position: absolute; top: 0; left: -100%;
+      width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.3), transparent);
+      transition: left .7s var(--ease);
+    }
+    .scan-btn:hover::before { left: 100%; }
+    .scan-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 36px rgba(16,185,129,.6), 0 0 0 1px rgba(255,255,255,.2) inset;
+    }
+    .scan-btn:active { transform: translateY(0); }
+    .scan-btn:disabled { opacity: .65; cursor: not-allowed; transform: none; }
+    .scan-btn svg { flex-shrink: 0; }
+    .scan-btn.spinning svg { animation: spin 1s linear infinite; }
+    .hero-meta {
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+      font-size: 12px; color: #64748b;
+    }
+    .hero-meta-item { display: inline-flex; align-items: center; gap: 5px; }
+    .hero-meta-item strong { color: #cbd5e1; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .hero-chart {
+      position: absolute; left: 0; right: 0; bottom: 0;
+      width: 100%; height: 130px;
+      opacity: .5; pointer-events: none; z-index: 1;
+    }
+
+    /* ========== BUTTONS ========== */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 13px; font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all .18s var(--ease);
+      white-space: nowrap;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--green) 0%, var(--green-dark) 100%);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(16,185,129,.4);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(16,185,129,.5); }
+    .btn-primary:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+    .btn-ghost {
+      background: var(--card-2);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-ghost:hover { background: var(--card-3); border-color: var(--border-2); }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-danger:hover { background: #dc2626; }
+    .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+
+    /* ========== SECTION TITLES ========== */
+    .section-title {
+      font-size: 14px; font-weight: 800;
+      margin: 24px 0 12px;
+      display: flex; align-items: center; gap: 10px;
+      color: var(--text);
+    }
+    .section-title::before {
+      content: '';
+      width: 4px; height: 18px;
+      background: linear-gradient(180deg, var(--green) 0%, var(--green-2) 100%);
+      border-radius: 2px;
+      box-shadow: 0 0 10px rgba(16,185,129,.6);
+    }
+    .section-title:first-child { margin-top: 0; }
+
+    /* ========== CARDS / STATS ========== */
+    .grid-stats {
+      display: grid; gap: 12px;
+      grid-template-columns: repeat(4, 1fr);
+      margin-bottom: 8px;
+    }
+    .grid-stats.three { grid-template-columns: repeat(3, 1fr); }
+    .grid-stats.two { grid-template-columns: repeat(2, 1fr); }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex; align-items: center; gap: 12px;
+      position: relative; overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      transition: all .22s var(--ease);
+    }
+    .stat-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent, var(--green)), transparent);
+      opacity: 0; transition: opacity .3s;
+    }
+    .stat-card:hover { transform: translateY(-3px); border-color: var(--border-2); box-shadow: var(--shadow); }
+    .stat-card:hover::before { opacity: 1; }
+    .stat-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      display: grid; place-items: center;
+      font-size: 20px; flex-shrink: 0;
+    }
+    .stat-icon.green { background: linear-gradient(135deg, rgba(16,185,129,.22), rgba(16,185,129,.06)); color: var(--green); }
+    .stat-icon.red { background: linear-gradient(135deg, rgba(239,68,68,.22), rgba(239,68,68,.06)); color: var(--red); }
+    .stat-icon.orange { background: linear-gradient(135deg, rgba(245,158,11,.22), rgba(245,158,11,.06)); color: var(--orange); }
+    .stat-icon.blue { background: linear-gradient(135deg, rgba(59,130,246,.22), rgba(59,130,246,.06)); color: var(--blue); }
+    .stat-icon.purple { background: linear-gradient(135deg, rgba(139,92,246,.22), rgba(139,92,246,.06)); color: var(--purple); }
+    .stat-info { min-width: 0; flex: 1; }
+    .stat-label { font-size: 11.5px; color: var(--text-3); margin-bottom: 3px; font-weight: 600; }
+    .stat-value {
+      font-size: 18px; font-weight: 800; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums; letter-spacing: -.02em; line-height: 1.25;
+    }
+
+    /* ========== SOURCES ========== */
+    .sources-grid {
+      display: grid; gap: 10px;
+      grid-template-columns: repeat(3, 1fr);
+      margin-bottom: 8px;
+    }
+    .source-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 13px;
+      display: flex; align-items: center; gap: 10px;
+      font-size: 12.5px;
+    }
+    .source-dot {
+      width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; position: relative;
+    }
+    .source-dot.ok { background: var(--green); box-shadow: 0 0 10px var(--green); }
+    .source-dot.err { background: var(--red); box-shadow: 0 0 10px var(--red); }
+    .source-dot.warn { background: var(--orange); box-shadow: 0 0 10px var(--orange); }
+    .source-name { flex: 1; color: var(--text-2); font-weight: 600; }
+    .source-status { font-size: 11px; color: var(--text-3); font-weight: 600; }
+
+    /* ========== PRICE GRID ========== */
+    .price-grid {
+      display: grid; gap: 12px;
+      grid-template-columns: repeat(4, 1fr);
+      margin-bottom: 8px;
+    }
+    .price-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex; flex-direction: column; gap: 10px;
+      box-shadow: var(--shadow-sm);
+      transition: all .22s var(--ease);
+    }
+    .price-card:hover { transform: translateY(-3px); border-color: var(--border-2); box-shadow: var(--shadow); }
+    .price-head {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; color: var(--text-2); font-weight: 600;
+    }
+    .price-ico { font-size: 22px; }
+    .price-val {
+      font-size: 17px; font-weight: 800; color: var(--text);
+      font-variant-numeric: tabular-nums; letter-spacing: -.02em;
+    }
+    .price-sub { font-size: 10.5px; color: var(--text-3); font-weight: 500; }
+
+    /* ========== SIGNALS ========== */
+    .signal-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-right: 4px solid var(--text-3);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+      transition: all .22s var(--ease);
+    }
+    .signal-card:hover { border-color: var(--border-2); box-shadow: var(--shadow); }
+    .signal-card.buy { border-right-color: var(--green); background: linear-gradient(90deg, var(--card) 0%, rgba(16,185,129,.05) 75%, var(--card) 100%); }
+    .signal-card.sell { border-right-color: var(--red); background: linear-gradient(90deg, var(--card) 0%, rgba(239,68,68,.05) 75%, var(--card) 100%); }
+    .signal-card.wait { border-right-color: var(--orange); }
+    .signal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .signal-symbol { font-size: 16px; font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 8px; }
+    .signal-scores { font-size: 11px; color: var(--text-3); margin-top: 5px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .signal-scores strong { color: var(--text); }
+    .signal-type {
+      padding: 5px 12px; border-radius: 20px;
+      font-size: 11.5px; font-weight: 800; white-space: nowrap;
+    }
+    .signal-type.buy { background: rgba(16,185,129,.2); color: var(--green-2); border: 1px solid rgba(16,185,129,.35); }
+    .signal-type.sell { background: rgba(239,68,68,.2); color: var(--red-2); border: 1px solid rgba(239,68,68,.35); }
+    .signal-type.wait { background: rgba(245,158,11,.16); color: var(--orange); border: 1px solid rgba(245,158,11,.3); }
+    .signal-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+    .sig-cell { background: var(--card-2); border-radius: 9px; padding: 9px 10px; }
+    .sig-cell-label { font-size: 10.5px; color: var(--text-3); margin-bottom: 3px; font-weight: 600; }
+    .sig-cell-val { font-size: 13px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+    .sig-cell-val.buy { color: var(--green-2); }
+    .sig-cell-val.sell { color: var(--red-2); }
+    .signal-meta {
+      display: flex; flex-wrap: wrap; gap: 12px;
+      font-size: 11.5px; color: var(--text-2);
+      margin-bottom: 10px; padding: 9px 12px;
+      background: var(--card-2); border-radius: 9px; border: 1px solid var(--border);
+    }
+    .signal-meta strong { color: var(--text); }
+    .signal-reason {
+      font-size: 12px; color: var(--text-2);
+      margin-bottom: 10px; padding: 8px 12px;
+      background: rgba(59,130,246,.08);
+      border-right: 3px solid var(--blue);
+      border-radius: 0 8px 8px 0;
+    }
+    .signal-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* ========== ORDERS ========== */
+    .order-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-right: 4px solid var(--blue);
+      border-radius: var(--radius);
+      padding: 15px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow-sm);
+    }
+    .order-card.buy { border-right-color: var(--green); }
+    .order-card.sell { border-right-color: var(--red); }
+    .order-card.closed { opacity: .85; border-right-color: var(--text-3); }
+    .order-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .order-symbol { font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .order-date { font-size: 11px; color: var(--text-3); margin-top: 3px; }
+    .order-details { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+    .order-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    /* ========== BADGES ========== */
+    .badge {
+      display: inline-flex; align-items: center;
+      padding: 3px 8px; border-radius: 8px;
+      font-size: 10.5px; font-weight: 700; white-space: nowrap;
+    }
+    .badge.green { background: rgba(16,185,129,.16); color: var(--green-2); border: 1px solid rgba(16,185,129,.28); }
+    .badge.red { background: rgba(239,68,68,.16); color: var(--red-2); border: 1px solid rgba(239,68,68,.28); }
+    .badge.orange { background: rgba(245,158,11,.16); color: var(--orange); border: 1px solid rgba(245,158,11,.28); }
+    .badge.blue { background: rgba(59,130,246,.16); color: var(--blue); border: 1px solid rgba(59,130,246,.28); }
+    .badge.gray { background: var(--card-2); color: var(--text-2); border: 1px solid var(--border); }
+
+    /* ========== NEWS ========== */
+    .news-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 13px 15px;
+      margin-bottom: 8px;
+      display: flex; gap: 12px; align-items: flex-start;
+    }
+    .news-dir { width: 4px; align-self: stretch; border-radius: 2px; flex-shrink: 0; background: var(--text-3); }
+    .news-dir.pos { background: var(--green); }
+    .news-dir.neg { background: var(--red); }
+    .news-body { flex: 1; min-width: 0; }
+    .news-title { font-size: 13.5px; font-weight: 600; color: var(--text); display: block; margin-bottom: 6px; line-height: 1.55; }
+    .news-meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: var(--text-3); }
+
+    /* ========== CALENDAR ========== */
+    .cal-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow-x: auto;
+      box-shadow: var(--shadow-sm);
+    }
+    .cal-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .cal-table thead { background: var(--card-2); }
+    .cal-table th {
+      text-align: right; padding: 12px 10px;
+      font-size: 11.5px; font-weight: 800; color: var(--text-2);
+      border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    .cal-table td { padding: 11px 10px; border-bottom: 1px solid var(--border); color: var(--text); }
+    .cal-table tbody tr:last-child td { border-bottom: none; }
+    .impact-high { color: var(--red-2); font-weight: 800; }
+    .impact-medium { color: var(--orange); font-weight: 700; }
+    .impact-low { color: var(--text-3); }
+
+    /* ========== FORMS / CARDS ========== */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group label { font-size: 12.5px; color: var(--text-2); font-weight: 700; }
+    .form-group input, .form-group select {
+      padding: 12px 14px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 16px; /* جلوگیری از زوم iOS */
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+    @media (min-width: 601px) {
+      .form-group input, .form-group select { font-size: 13.5px; }
+    }
+    .form-group input:focus, .form-group select:focus {
+      outline: none;
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(16,185,129,.15);
+    }
+    .form-help { font-size: 11px; color: var(--text-3); }
+
+    /* ========== EMPTY ========== */
+    .empty {
+      text-align: center;
+      padding: 54px 20px;
+      color: var(--text-3);
+      font-size: 13.5px;
+      background: var(--card);
+      border: 1px dashed var(--border-2);
+      border-radius: var(--radius);
+    }
+    .empty-ico { font-size: 50px; margin-bottom: 12px; opacity: .4; }
+    .empty-title { font-weight: 800; color: var(--text); margin-bottom: 6px; font-size: 15px; }
+
+    /* ========== FAB ========== */
+    .fab {
+      position: fixed;
+      bottom: calc(20px + env(safe-area-inset-bottom));
+      left: 20px;
+      z-index: 45;
+      display: flex; align-items: center; gap: 9px;
+      height: 54px;
+      padding: 0 22px;
+      background: linear-gradient(135deg, #10b981 0%, #059669 55%, #047857 100%);
+      color: #fff;
+      border: none;
+      border-radius: 27px;
+      font-family: inherit;
+      font-size: 13.5px; font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(16,185,129,.55), 0 0 0 1px rgba(255,255,255,.15) inset;
+      transition: all .22s var(--ease);
+    }
+    .fab:hover { transform: translateY(-3px) scale(1.03); }
+    .fab.spinning svg { animation: spin 1s linear infinite; }
+
+    /* ========== TOAST ========== */
+    .toast-wrap {
+      position: fixed;
+      bottom: calc(20px + env(safe-area-inset-bottom));
+      right: 20px;
+      z-index: 100;
+      display: flex; flex-direction: column; gap: 8px;
+      pointer-events: none;
+      max-width: 340px;
+    }
+    .toast {
+      padding: 12px 18px;
+      border-radius: 12px;
+      background: var(--card-3);
+      color: var(--text);
+      border: 1px solid var(--border-2);
+      box-shadow: var(--shadow-lg);
+      font-size: 13px; font-weight: 600;
+      pointer-events: auto;
+    }
+    .toast.ok { border-color: var(--green); border-right-width: 4px; }
+    .toast.err { border-color: var(--red); border-right-width: 4px; }
+    .toast.warn { border-color: var(--orange); border-right-width: 4px; }
+
+    .spinner {
+      display: inline-block; width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ========== RESPONSIVE ========== */
+    @media (max-width: 1100px) {
+      .grid-stats { grid-template-columns: repeat(2, 1fr); }
+      .grid-stats.three { grid-template-columns: repeat(2, 1fr); }
+      .price-grid { grid-template-columns: repeat(2, 1fr); }
+      .sources-grid { grid-template-columns: repeat(2, 1fr); }
+      .hero-title { font-size: 24px; }
+    }
+    @media (max-width: 900px) {
+      .sidebar { transform: translateX(100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main-wrap { margin-right: 0; }
+      .menu-btn { display: flex; }
+      .topbar { padding: 12px 14px; }
+      .view { padding: 14px 14px 90px; }
+      .hero { padding: 24px 18px; min-height: 230px; }
+      .hero-title { font-size: 21px; }
+      .signal-grid { grid-template-columns: repeat(2, 1fr); }
+      .order-details { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .grid-stats, .grid-stats.three, .grid-stats.two { grid-template-columns: 1fr; }
+      .sources-grid, .price-grid { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+      .hero { padding: 20px 16px; }
+      .hero-title { font-size: 19px; }
+      .hero-actions { flex-direction: column; align-items: stretch; }
+      .scan-btn { width: 100%; height: 50px; font-size: 14px; }
+      .hero-meta { justify-content: space-between; }
+      .fab {
+        width: 54px; height: 54px; padding: 0; border-radius: 50%;
+        justify-content: center; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom));
+      }
+      .fab-label { display: none; }
+      .clock-wrap { display: none; }
+      .toast-wrap { left: 12px; right: 12px; bottom: 80px; max-width: none; }
+    }
+  </style>
 </head>
 <body>
-  <aside class="sidebar" id="sidebar" aria-label="ناوبری اصلی">
+
+  <aside class="sidebar" id="sidebar">
     <div class="brand">
       <div class="brand-icon">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -85,7 +806,7 @@
       </a>
     </nav>
 
-    <button class="theme-toggle" id="themeToggle" title="تغییر تم" aria-label="تغییر تم">
+    <button class="theme-toggle" id="themeToggle" type="button">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
       </svg>
@@ -111,7 +832,7 @@
       </div>
     </header>
 
-    <main id="view" class="view" aria-live="polite"></main>
+    <main id="view" class="view"></main>
 
     <footer class="footer">
       <span>AI Trading Analyst v5</span>
@@ -120,8 +841,8 @@
     </footer>
   </div>
 
-  <button class="fab" id="fabScan" title="اسکن کامل" aria-label="اسکن کامل">
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+  <button class="fab" id="fabScan" type="button">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
       <path d="M21 12a9 9 0 11-6.22-8.56"/>
       <path d="M21 3v6h-6"/>
     </svg>
@@ -129,6 +850,1286 @@
   </button>
 
   <div class="toast-wrap" id="toastWrap"></div>
-  <script src="app.js"></script>
+
+  <script>
+    /* =========================================================
+       0. پاکسازی Service Worker و کش‌های قدیمی (مهم!)
+       ========================================================= */
+    (async function cleanOldSW() {
+      try {
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          for (const r of regs) await r.unregister();
+        }
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+      } catch (e) {}
+    })();
+
+    /* =========================================================
+       1. Utilities
+       ========================================================= */
+    const $ = (s, r = document) => r.querySelector(s);
+    const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+    const fmt = (n, d = 2) => (n == null || isNaN(n)) ? '—' : Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const fmtPrice = (n) => {
+      if (n == null || isNaN(n)) return '—';
+      const v = Number(n);
+      if (v >= 1000) return '$' + fmt(v, 2);
+      if (v >= 1) return '$' + fmt(v, 3);
+      return '$' + fmt(v, 5);
+    };
+    const fmtPct = (n, d = 1) => (n == null || isNaN(n)) ? '—' : fmt(n * 100, d) + '%';
+    const clone = (o) => JSON.parse(JSON.stringify(o));
+    const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    function toast(msg, type = 'ok', ms = 2600) {
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      $('#toastWrap').appendChild(el);
+      setTimeout(() => el.remove(), ms);
+    }
+
+    /* =========================================================
+       2. Storage & State
+       ========================================================= */
+    const LS = {
+      account: 'account_v5',
+      orders: 'v5_orders',
+      signals: 'v5_signals',
+      news: 'v5_news',
+      calendar: 'v5_calendar',
+      theme: 'v5_theme',
+      metals: 'v5_metals',
+      oil: 'v5_oil',
+      iran: 'v5_iran_data',
+    };
+    const DEFAULT_ACCOUNT = { balance: 1000, riskPerTrade: 0.01, maxRisk: 0.03, leverage: 10, maxOpenTrades: 3, minRR: 2 };
+
+    function loadLS(key, def) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : clone(def);
+      } catch { return clone(def); }
+    }
+    function saveLS(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+    }
+
+    const state = {
+      account: loadLS(LS.account, DEFAULT_ACCOUNT),
+      orders: loadLS(LS.orders, []),
+      signals: loadLS(LS.signals, []),
+      news: loadLS(LS.news, []),
+      calendar: loadLS(LS.calendar, []),
+      theme: loadLS(LS.theme, 'dark'),
+      metals: loadLS(LS.metals, { gold: null, silver: null, updated: null }),
+      oil: loadLS(LS.oil, { price: null, updated: null }),
+      iran: loadLS(LS.iran, { usd: null, updated: null }),
+      currentView: 'dashboard',
+      scanning: false,
+      sources: { binance: null, rss: null, calendar: null, metals: null, oil: null, iran: null },
+    };
+
+    /* =========================================================
+       3. Indicators
+       ========================================================= */
+    function ema(arr, p) {
+      if (!arr.length) return [];
+      const k = 2 / (p + 1);
+      const out = [arr[0]];
+      for (let i = 1; i < arr.length; i++) out.push(arr[i] * k + out[i - 1] * (1 - k));
+      return out;
+    }
+    function rsi(closes, p = 14) {
+      if (closes.length <= p) return null;
+      let gain = 0, loss = 0;
+      for (let i = 1; i <= p; i++) {
+        const d = closes[i] - closes[i - 1];
+        if (d > 0) gain += d; else loss -= d;
+      }
+      let avgG = gain / p, avgL = loss / p;
+      for (let i = p + 1; i < closes.length; i++) {
+        const d = closes[i] - closes[i - 1];
+        avgG = (avgG * (p - 1) + (d > 0 ? d : 0)) / p;
+        avgL = (avgL * (p - 1) + (d < 0 ? -d : 0)) / p;
+      }
+      if (avgL === 0) return 100;
+      return 100 - 100 / (1 + avgG / avgL);
+    }
+    function macd(closes, f = 12, s = 26, sig = 9) {
+      if (closes.length < s + sig) return { line: null, signal: null, hist: null };
+      const ef = ema(closes, f), es = ema(closes, s);
+      const line = ef.map((v, i) => v - es[i]);
+      const sigArr = ema(line.slice(s - 1), sig);
+      const lastLine = line[line.length - 1];
+      const lastSig = sigArr[sigArr.length - 1];
+      return { line: lastLine, signal: lastSig, hist: lastLine - lastSig };
+    }
+    function atr(candles, p = 14) {
+      if (candles.length < p + 1) return null;
+      const trs = [];
+      for (let i = 1; i < candles.length; i++) {
+        const c = candles[i], pr = candles[i - 1];
+        trs.push(Math.max(c.h - c.l, Math.abs(c.h - pr.c), Math.abs(c.l - pr.c)));
+      }
+      return ema(trs, p).at(-1);
+    }
+    function bollinger(closes, p = 20, mult = 2) {
+      if (closes.length < p) return null;
+      const slice = closes.slice(-p);
+      const mean = slice.reduce((a, b) => a + b, 0) / p;
+      const variance = slice.reduce((a, b) => a + (b - mean) ** 2, 0) / p;
+      const sd = Math.sqrt(variance);
+      return { mid: mean, upper: mean + mult * sd, lower: mean - mult * sd };
+    }
+    function pivots(candles, left = 2, right = 2) {
+      const highs = [], lows = [];
+      for (let i = left; i < candles.length - right; i++) {
+        let isH = true, isL = true;
+        for (let j = i - left; j <= i + right; j++) {
+          if (j === i) continue;
+          if (candles[j].h >= candles[i].h) isH = false;
+          if (candles[j].l <= candles[i].l) isL = false;
+        }
+        if (isH) highs.push({ i, v: candles[i].h });
+        if (isL) lows.push({ i, v: candles[i].l });
+      }
+      return { highs, lows };
+    }
+    function detectStructure(pv) {
+      const h = pv.highs.slice(-3), l = pv.lows.slice(-3);
+      if (h.length < 2 || l.length < 2) return { type: 'نامشخص', bos: false, choch: false };
+      const hh = h.at(-1).v > h.at(-2).v, hl = l.at(-1).v > l.at(-2).v;
+      const lh = h.at(-1).v < h.at(-2).v, ll = l.at(-1).v < l.at(-2).v;
+      let type = 'ترکیبی', bos = false, choch = false;
+      if (hh && hl) type = 'صعودی';
+      else if (lh && ll) type = 'نزولی';
+      if (h.length >= 3) {
+        if (h.at(-2).v > h.at(-3).v && h.at(-1).v < h.at(-2).v) { choch = true; type = 'CHoCH نزولی'; }
+        if (h.at(-2).v < h.at(-3).v && h.at(-1).v > h.at(-2).v) { choch = true; type = 'CHoCH صعودی'; }
+      }
+      if (hh && !choch) bos = true;
+      return { type, bos, choch };
+    }
+    function candlePatterns(candles) {
+      if (candles.length < 2) return ['—'];
+      const x = candles.at(-1), p = candles.at(-2);
+      const body = Math.abs(x.c - x.o), range = (x.h - x.l) || 1e-9;
+      const upper = x.h - Math.max(x.o, x.c), lower = Math.min(x.o, x.c) - x.l;
+      const out = [];
+      if (body / range < 0.1) out.push('دوجی');
+      if (lower > body * 2 && upper < body * 0.8) out.push('چکش');
+      if (upper > body * 2 && lower < body * 0.8) out.push('شوتینگ');
+      if (x.c > x.o && p.c < p.o && x.c >= p.o && x.o <= p.c) out.push('پوشای صعودی');
+      if (x.c < x.o && p.c > p.o && x.o >= p.c && x.c <= p.o) out.push('پوشای نزولی');
+      return out.length ? out : ['—'];
+    }
+    function divergence(closes, rsiVal) {
+      if (!rsiVal || closes.length < 20) return 0;
+      const recent = closes.slice(-10), older = closes.slice(-20, -10);
+      if (Math.max(...recent) > Math.max(...older) && rsiVal < 50) return -1;
+      if (Math.min(...recent) < Math.min(...older) && rsiVal > 50) return 1;
+      return 0;
+    }
+
+    /* =========================================================
+       4. Data Fetchers
+       ========================================================= */
+    const BINANCE = 'https://api.binance.com/api/v3';
+    const PROXY = 'https://api.allorigins.win/raw?url=';
+    const SYMBOLS = [
+      { sym: 'BTCUSDT' }, { sym: 'ETHUSDT' }, { sym: 'SOLUSDT' },
+      { sym: 'BNBUSDT' }, { sym: 'XRPUSDT' }, { sym: 'PAXGUSDT' },
+    ];
+
+    async function fetchKlines(symbol, interval, limit = 220) {
+      const r = await fetch(`${BINANCE}/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`, { cache: 'no-store' });
+      if (!r.ok) throw new Error(`Binance ${symbol}/${interval}: ${r.status}`);
+      const data = await r.json();
+      return data.map(k => ({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }));
+    }
+
+    async function fetchMetals() {
+      try {
+        const k = await fetchKlines('PAXGUSDT', '1h', 1);
+        if (k.length) { state.metals.gold = k[0].c; state.sources.metals = 'ok'; }
+      } catch { state.sources.metals = 'err'; }
+      try {
+        const r = await fetch('https://api.metals.live/v1/spot/silver', { cache: 'no-store' });
+        if (r.ok) {
+          const d = await r.json();
+          if (Array.isArray(d) && d[0]?.price) state.metals.silver = d[0].price;
+          else if (state.metals.gold) state.metals.silver = state.metals.gold / 80;
+        } else throw new Error();
+      } catch {
+        if (state.metals.gold) state.metals.silver = state.metals.gold / 80;
+      }
+      state.metals.updated = Date.now();
+      saveLS(LS.metals, state.metals);
+    }
+
+    async function fetchOil() {
+      try {
+        const r = await fetch('https://api.oilpriceapi.com/v1/prices/latest', { cache: 'no-store' });
+        if (r.ok) {
+          const d = await r.json();
+          if (d?.data?.price) {
+            state.oil.price = d.data.price;
+            state.oil.updated = Date.now();
+            saveLS(LS.oil, state.oil);
+            state.sources.oil = 'ok';
+            return;
+          }
+        }
+        throw new Error();
+      } catch {
+        if (!state.oil.price) state.oil.price = 78.5;
+        state.sources.oil = 'warn';
+      }
+    }
+
+    async function fetchIranUSD() {
+      try {
+        const r = await fetch('https://open.er-api.com/v6/latest/USD', { cache: 'no-store' });
+        if (!r.ok) throw new Error();
+        const d = await r.json();
+        if (d?.rates?.IRR) {
+          state.iran.usd = d.rates.IRR;
+          state.iran.updated = Date.now();
+          saveLS(LS.iran, state.iran);
+          state.sources.iran = 'ok';
+        } else throw new Error();
+      } catch { state.sources.iran = 'err'; }
+    }
+
+    const NEWS_FEEDS = [
+      { url: 'https://www.federalreserve.gov/feeds/press_all.xml', source: 'Federal Reserve' },
+      { url: 'https://www.bls.gov/feed/bls_latest.rss', source: 'BLS' },
+      { url: 'https://www.eia.gov/rss/press_rss.xml', source: 'EIA' },
+      { url: 'https://news.google.com/rss/search?q=Iran+Israel+US+oil&hl=en-US&gl=US&ceid=US:en', source: 'Google Geopolitics' },
+      { url: 'https://news.google.com/rss/search?q=Federal+Reserve+Bitcoin+gold&hl=en-US&gl=US&ceid=US:en', source: 'Google Markets' },
+    ];
+
+    function newsDirection(text) {
+      const t = String(text || '').toLowerCase();
+      if (/rate cut|dovish|easing|کاهش نرخ/.test(t)) return 1;
+      if (/rate hike|hawkish|tightening|افزایش نرخ/.test(t)) return -1;
+      if (/hotter than|inflation rises|تورم بالاتر/.test(t)) return -1;
+      if (/cooler than|inflation falls|تورم کمتر/.test(t)) return 1;
+      if (/ceasefire|de-escalation|آتش.?بس/.test(t)) return 1;
+      if (/attack|escalation|strike|sanction|حمله|تشدید/.test(t)) return -1;
+      if (/etf inflow|adoption|bullish|رشد|پذیرش/.test(t)) return 1;
+      if (/ban|hack|crackdown|ممنوعیت|هک/.test(t)) return -1;
+      return 0;
+    }
+
+    async function fetchNews() {
+      const all = [];
+      let ok = 0;
+      const results = await Promise.allSettled(NEWS_FEEDS.map(async (feed) => {
+        const r = await fetch(PROXY + encodeURIComponent(feed.url), { cache: 'no-store' });
+        if (!r.ok) throw new Error(r.status);
+        const xml = await r.text();
+        const doc = new DOMParser().parseFromString(xml, 'text/xml');
+        const items = [...doc.querySelectorAll('item')].slice(0, 10);
+        const arr = [];
+        for (const it of items) {
+          const title = it.querySelector('title')?.textContent?.trim() || '';
+          const link = it.querySelector('link')?.textContent?.trim() || '';
+          const pubDate = it.querySelector('pubDate')?.textContent?.trim() || '';
+          const desc = (it.querySelector('description')?.textContent || '').replace(/<[^>]+>/g, '').trim().slice(0, 250);
+          if (!title) continue;
+          arr.push({ title, link, pubDate, desc, source: feed.source, direction: newsDirection(title + ' ' + desc) });
+        }
+        return arr;
+      }));
+      results.forEach(r => { if (r.status === 'fulfilled') { all.push(...r.value); ok++; } });
+      all.sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
+      state.news = all.slice(0, 60);
+      saveLS(LS.news, state.news);
+      state.sources.rss = ok >= 3 ? 'ok' : ok > 0 ? 'warn' : 'err';
+    }
+
+    async function fetchCalendar() {
+      try {
+        const r = await fetch(PROXY + encodeURIComponent('https://nfs.faireconomy.media/ff_calendar_thisweek.json'), { cache: 'no-store' });
+        if (!r.ok) throw new Error(r.status);
+        const data = await r.json();
+        if (!Array.isArray(data)) throw new Error('not array');
+        state.calendar = data.map(e => ({
+          title: e.title || e.event || '',
+          country: e.country || '',
+          date: e.date || '',
+          impact: (e.impact || '').toLowerCase(),
+          forecast: e.forecast || '',
+          previous: e.previous || '',
+          actual: e.actual || '',
+        })).filter(e => e.date);
+        saveLS(LS.calendar, state.calendar);
+        state.sources.calendar = 'ok';
+      } catch { state.sources.calendar = 'err'; }
+    }
+
+    /* =========================================================
+       5. Analysis
+       ========================================================= */
+    function scoreTimeframe(candles) {
+      if (!candles || candles.length < 50) return null;
+      const closes = candles.map(c => c.c);
+      const vols = candles.map(c => c.v);
+      const price = closes.at(-1);
+      const e20 = ema(closes, 20).at(-1);
+      const e50 = ema(closes, 50).at(-1);
+      const e200 = closes.length >= 200 ? ema(closes, 200).at(-1) : null;
+      const rsiVal = rsi(closes, 14);
+      const macdVal = macd(closes);
+      const atrVal = atr(candles, 14);
+      const bb = bollinger(closes, 20, 2);
+      const pv = pivots(candles);
+      const struct = detectStructure(pv);
+      const patterns = candlePatterns(candles);
+      const div = divergence(closes, rsiVal);
+      const avgVol = vols.slice(-20, -1).reduce((a, b) => a + b, 0) / 19;
+      const volRatio = avgVol > 0 ? vols.at(-1) / avgVol : 1;
+      const recentLows = pv.lows.slice(-3).map(p => p.v);
+      const recentHighs = pv.highs.slice(-3).map(p => p.v);
+      const support = recentLows.length ? Math.min(...recentLows) : price * 0.98;
+      const resistance = recentHighs.length ? Math.max(...recentHighs) : price * 1.02;
+
+      let bull = 0, bear = 0;
+      if (e20 > e50 && (!e200 || e50 > e200)) bull += 20;
+      else if (e20 < e50 && (!e200 || e50 < e200)) bear += 20;
+      else if (e20 > e50) bull += 10; else bear += 10;
+
+      if (rsiVal == null) { bull += 5; bear += 5; }
+      else if (rsiVal >= 55 && rsiVal <= 70) bull += 15;
+      else if (rsiVal >= 30 && rsiVal <= 45) bear += 15;
+      else { bull += 6; bear += 6; }
+
+      if (macdVal.line == null) { bull += 5; bear += 5; }
+      else if (macdVal.line > macdVal.signal && macdVal.hist > 0) bull += 15;
+      else if (macdVal.line < macdVal.signal && macdVal.hist < 0) bear += 15;
+      else { bull += 6; bear += 6; }
+
+      if (struct.bos && struct.type === 'صعودی') bull += 20;
+      else if (struct.bos && struct.type === 'نزولی') bear += 20;
+      else if (struct.choch && struct.type.includes('صعودی')) bull += 15;
+      else if (struct.choch && struct.type.includes('نزولی')) bear += 15;
+      else if (struct.type === 'صعودی') bull += 10;
+      else if (struct.type === 'نزولی') bear += 10;
+      else { bull += 5; bear += 5; }
+
+      if (patterns.some(p => ['پوشای صعودی', 'چکش'].includes(p))) bull += 10;
+      else if (patterns.some(p => ['پوشای نزولی', 'شوتینگ'].includes(p))) bear += 10;
+
+      const volBonus = volRatio > 1.5 ? 10 : volRatio > 1.1 ? 5 : 0;
+      if (bull > bear) bull += volBonus; else if (bear > bull) bear += volBonus;
+
+      if (bb) {
+        if (price <= bb.lower * 1.005) bull += 5;
+        else if (price >= bb.upper * 0.995) bear += 5;
+      }
+      if (div > 0) bull += 5; else if (div < 0) bear += 5;
+
+      const direction = bull > bear + 3 ? 'BUY' : bear > bull + 3 ? 'SELL' : 'NEUTRAL';
+      const score = Math.max(bull, bear);
+      return {
+        price, atr: atrVal, rsi: rsiVal, macd: macdVal, bb, structure: struct,
+        patterns, support, resistance, volRatio, bull, bear, direction, score
+      };
+    }
+
+    function multiTFScore(tfMap) {
+      const weights = { '15m': 0.10, '1h': 0.30, '4h': 0.40, '1d': 0.20 };
+      let buy = 0, sell = 0, wSum = 0, ok = 0;
+      for (const [tf, r] of Object.entries(tfMap)) {
+        if (!r) continue;
+        const w = weights[tf] || 0.1;
+        wSum += w; ok++;
+        if (r.direction === 'BUY') buy += r.score * w;
+        else if (r.direction === 'SELL') sell += r.score * w;
+        else { buy += r.score * w * 0.5; sell += r.score * w * 0.5; }
+      }
+      if (!wSum) return { score: 0, direction: 'NEUTRAL', coverage: 0 };
+      const direction = buy > sell + 2 ? 'BUY' : sell > buy + 2 ? 'SELL' : 'NEUTRAL';
+      return { score: Math.max(buy, sell) / wSum, direction, coverage: ok / 4 };
+    }
+
+    function newsRelevantTo(symbol, text) {
+      const t = text.toLowerCase();
+      const map = {
+        BTCUSDT: /bitcoin|btc|crypto|etf/i,
+        ETHUSDT: /ethereum|eth|crypto|defi/i,
+        SOLUSDT: /solana|sol|crypto/i,
+        BNBUSDT: /binance|bnb|crypto/i,
+        XRPUSDT: /ripple|xrp|crypto|sec/i,
+        PAXGUSDT: /gold|xau|paxg|metal|bullion/i,
+      };
+      return map[symbol]?.test(t) || /federal reserve|fomc|rate decision|inflation|cpi|dollar|usd|nonfarm|payroll/i.test(t);
+    }
+
+    function newsScoreForDirection(symbol, direction) {
+      const relevant = state.news.filter(n => newsRelevantTo(symbol, n.title + ' ' + n.desc));
+      if (!relevant.length) return { score: 50 };
+      let pos = 0, neg = 0;
+      relevant.forEach(n => { if (n.direction > 0) pos++; else if (n.direction < 0) neg++; });
+      if (pos > neg + 1) return direction === 'BUY' ? { score: 75 } : { score: 25 };
+      if (neg > pos + 1) return direction === 'SELL' ? { score: 75 } : { score: 25 };
+      return { score: 50 };
+    }
+
+    function calendarScore() {
+      const now = new Date();
+      const in2h = now.getTime() + 2 * 3600 * 1000;
+      const in24h = now.getTime() + 24 * 3600 * 1000;
+      let high2h = false, high24h = false, med = false;
+      for (const e of state.calendar) {
+        const d = new Date(e.date);
+        if (isNaN(d) || d.getTime() < now.getTime()) continue;
+        if (e.impact === 'high') {
+          if (d.getTime() <= in2h) high2h = true;
+          else if (d.getTime() <= in24h) high24h = true;
+        } else if (e.impact === 'medium' && d.getTime() <= in24h) med = true;
+      }
+      if (high2h) return { score: 20, risk: 'very_high' };
+      if (high24h) return { score: 45, risk: 'high' };
+      if (med) return { score: 60, risk: 'medium' };
+      return { score: 70, risk: 'low' };
+    }
+
+    function computeSignalLevels(analysis, direction) {
+      const { price, atr: atrVal, support, resistance } = analysis;
+      if (!atrVal || atrVal <= 0) return null;
+      const slDist = atrVal * 1.5;
+      let entry, sl, tp1, tp2, tp3, orderType;
+      const distToSupport = (price - support) / price;
+      const distToRes = (resistance - price) / price;
+
+      if (direction === 'BUY') {
+        if (distToSupport < 0.005 && distToSupport > 0) { entry = support + atrVal * 0.2; orderType = 'BUY LIMIT'; }
+        else if (distToRes < 0.005 && distToRes > 0) { entry = resistance + atrVal * 0.15; orderType = 'BUY STOP'; }
+        else { entry = price; orderType = 'BUY NOW'; }
+        sl = entry - slDist;
+        tp1 = entry + slDist * 1.5;
+        tp2 = entry + slDist * 2.5;
+        tp3 = entry + slDist * 4.0;
+      } else {
+        if (distToRes < 0.005 && distToRes > 0) { entry = resistance - atrVal * 0.2; orderType = 'SELL LIMIT'; }
+        else if (distToSupport < 0.005 && distToSupport > 0) { entry = support - atrVal * 0.15; orderType = 'SELL STOP'; }
+        else { entry = price; orderType = 'SELL NOW'; }
+        sl = entry + slDist;
+        tp1 = entry - slDist * 1.5;
+        tp2 = entry - slDist * 2.5;
+        tp3 = entry - slDist * 4.0;
+      }
+      const rr = Math.abs(tp1 - entry) / Math.abs(entry - sl);
+      return { entry, sl, tp1, tp2, tp3, rr, orderType, slDist };
+    }
+
+    function calcPosition(entry, sl) {
+      const risk = state.account.balance * state.account.riskPerTrade;
+      const lossPer = Math.abs(entry - sl);
+      if (lossPer <= 0) return null;
+      const size = risk / lossPer;
+      const notional = size * entry;
+      const margin = notional / state.account.leverage;
+      const fees = notional * 0.001 * 2;
+      return { size, risk, lossPer, notional, margin, fees };
+    }
+
+    async function analyzeSymbol(symbol) {
+      try {
+        const tfs = ['15m', '1h', '4h', '1d'];
+        const results = {};
+        const klinesArr = await Promise.allSettled(tfs.map(tf => fetchKlines(symbol, tf, 220)));
+        tfs.forEach((tf, i) => {
+          results[tf] = klinesArr[i].status === 'fulfilled' ? scoreTimeframe(klinesArr[i].value) : null;
+        });
+        const mtf = multiTFScore(results);
+        if (mtf.direction === 'NEUTRAL' || mtf.coverage < 0.5) return null;
+        const primary = results['4h'] || results['1h'] || results['15m'];
+        if (!primary) return null;
+
+        const newsS = newsScoreForDirection(symbol, mtf.direction);
+        const calS = calendarScore();
+        const dq = mtf.coverage * 100;
+        const finalScore = mtf.score * 0.50 + newsS.score * 0.25 + calS.score * 0.15 + dq * 0.10;
+        const levels = computeSignalLevels(primary, mtf.direction);
+        const pos = levels ? calcPosition(levels.entry, levels.sl) : null;
+
+        let signalType = 'WAIT', reason = '', canAct = false;
+        if (calS.risk === 'very_high') reason = 'رویداد مهم اقتصادی در ۲ ساعت آینده';
+        else if (!levels) reason = 'سطوح نامعتبر';
+        else if (levels.rr < state.account.minRR) reason = `R:R کمتر از حداقل (${levels.rr.toFixed(2)} < ${state.account.minRR})`;
+        else {
+          const openCount = state.orders.filter(o => o.status === 'OPEN' || o.status === 'PENDING').length;
+          const currentRisk = state.orders.filter(o => o.status === 'OPEN' || o.status === 'PENDING').reduce((s, o) => s + (o.riskAmount || 0), 0);
+          const maxRiskAmt = state.account.balance * state.account.maxRisk;
+          const newRisk = state.account.balance * state.account.riskPerTrade;
+          if (openCount >= state.account.maxOpenTrades) reason = 'حداکثر معاملات باز';
+          else if (currentRisk + newRisk > maxRiskAmt) reason = 'محدودیت ریسک باز';
+          else if (finalScore >= 75) { signalType = mtf.direction + ' NOW'; reason = 'سیگنال اجرایی با امتیاز بالا'; canAct = true; }
+          else if (finalScore >= 60) {
+            const hint = levels.orderType.includes('LIMIT') || levels.orderType.includes('STOP') ? levels.orderType : mtf.direction + ' LIMIT';
+            signalType = hint; reason = 'سیگنال شرطی'; canAct = true;
+          } else reason = 'امتیاز پایین';
+        }
+
+        return {
+          symbol: symbol.replace('USDT', ''),
+          symbolFull: symbol,
+          direction: mtf.direction,
+          signalType, reason, canAct,
+          finalScore: +finalScore.toFixed(1),
+          techScore: +mtf.score.toFixed(1),
+          newsScore: newsS.score,
+          calendarScore: calS.score,
+          levels, position: pos,
+          timeframeUsed: results['4h'] ? '4h' : results['1h'] ? '1h' : '15m',
+          timestamp: Date.now(),
+        };
+      } catch { return null; }
+    }
+
+    /* =========================================================
+       6. Scan
+       ========================================================= */
+    async function runFullScan() {
+      if (state.scanning) return;
+      state.scanning = true;
+      const fab = $('#fabScan');
+      if (fab) fab.classList.add('spinning');
+      render();
+
+      await Promise.allSettled([fetchNews(), fetchCalendar(), fetchMetals(), fetchOil(), fetchIranUSD()]);
+      const results = await Promise.allSettled(SYMBOLS.map(s => analyzeSymbol(s.sym)));
+      const signals = results
+        .filter(r => r.status === 'fulfilled' && r.value)
+        .map(r => r.value)
+        .sort((a, b) => b.finalScore - a.finalScore)
+        .slice(0, 6);
+
+      state.sources.binance = signals.length ? 'ok' : 'err';
+      state.signals = signals;
+      saveLS(LS.signals, signals);
+
+      state.scanning = false;
+      if (fab) fab.classList.remove('spinning');
+      toast('اسکن کامل انجام شد — ' + signals.length + ' سیگنال', 'ok');
+      render();
+    }
+
+    /* =========================================================
+       7. Orders
+       ========================================================= */
+    function registerOrder(sig) {
+      if (!sig.levels || !sig.position) { toast('سطوح معامله نامعتبر', 'err'); return; }
+      const order = {
+        id: 'ord_' + Date.now(),
+        symbol: sig.symbolFull,
+        direction: sig.direction,
+        signalType: sig.signalType,
+        entry: sig.levels.entry, sl: sig.levels.sl,
+        tp1: sig.levels.tp1, tp2: sig.levels.tp2, tp3: sig.levels.tp3,
+        rr: sig.levels.rr,
+        size: sig.position.size,
+        riskAmount: sig.position.risk,
+        notional: sig.position.notional,
+        margin: sig.position.margin,
+        fees: sig.position.fees,
+        status: 'PENDING',
+        createdAt: Date.now(),
+        closedAt: null, result: null, pnl: null, realR: null,
+      };
+      state.orders.unshift(order);
+      saveLS(LS.orders, state.orders);
+      toast('سفارش ثبت شد: ' + order.symbol + ' ' + order.signalType, 'ok');
+      render();
+    }
+    function markOrderStatus(id, status) {
+      const o = state.orders.find(x => x.id === id);
+      if (!o) return;
+      o.status = status;
+      saveLS(LS.orders, state.orders);
+      toast('وضعیت به ' + status + ' تغییر کرد', 'ok');
+      render();
+    }
+    function closeOrderWithResult(id, result) {
+      const o = state.orders.find(x => x.id === id);
+      if (!o) return;
+      o.status = 'CLOSED';
+      o.closedAt = Date.now();
+      o.result = result;
+      const isBuy = o.direction === 'BUY';
+      const exit = result === 'win' ? o.tp1 : result === 'loss' ? o.sl : o.entry;
+      const pnl = isBuy ? (exit - o.entry) * o.size : (o.entry - exit) * o.size;
+      const riskAmt = Math.abs(o.entry - o.sl) * o.size;
+      o.pnl = pnl - (o.fees || 0);
+      o.realR = riskAmt > 0 ? (o.pnl / riskAmt) : 0;
+      saveLS(LS.orders, state.orders);
+      toast(`نتیجه ثبت شد: ${result} — PnL: ${fmt(o.pnl, 2)}$`, 'ok');
+      render();
+    }
+    function deleteOrder(id) {
+      state.orders = state.orders.filter(o => o.id !== id);
+      saveLS(LS.orders, state.orders);
+      toast('سفارش حذف شد', 'warn');
+      render();
+    }
+
+    /* =========================================================
+       8. Views
+       ========================================================= */
+    function priceCard(ico, label, value, unit, showSub) {
+      const sub = showSub ? 'نرخ مرجع' : (value ? new Date(state.metals.updated || Date.now()).toLocaleTimeString('fa-IR') : '—');
+      const val = value ? (unit === 'ریال' ? fmt(value, 0) + ' ' + unit : '$' + fmt(value, 2)) : '—';
+      return `
+        <div class="price-card">
+          <div class="price-head"><span>${label}</span><span class="price-ico">${ico}</span></div>
+          <div class="price-val">${val}</div>
+          <div class="price-sub">${sub}</div>
+        </div>
+      `;
+    }
+
+    function iranCalcRow() {
+      const gold = state.metals.gold, usd = state.iran.usd;
+      if (!gold || !usd) return '';
+      const oz = 31.1035;
+      const gold18 = (gold * usd) / oz * 0.75;
+      const coin = (gold * usd) / oz * 8.133;
+      return `
+        <div class="grid-stats two" style="margin-top:8px;">
+          <div class="stat-card" style="--accent: var(--orange);">
+            <div class="stat-icon orange">🪙</div>
+            <div class="stat-info">
+              <div class="stat-label">طلای ۱۸ عیار</div>
+              <div class="stat-value">${fmt(gold18, 0)} <span style="font-size:11px;color:var(--text-3);font-weight:400;">تومان</span></div>
+            </div>
+          </div>
+          <div class="stat-card" style="--accent: var(--green);">
+            <div class="stat-icon green">🪙</div>
+            <div class="stat-info">
+              <div class="stat-label">سکه امامی</div>
+              <div class="stat-value">${fmt(coin, 0)} <span style="font-size:11px;color:var(--text-3);font-weight:400;">تومان</span></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function viewDashboard() {
+      const acc = state.account;
+      const openOrders = state.orders.filter(o => o.status === 'OPEN' || o.status === 'PENDING');
+      const openRisk = openOrders.reduce((s, o) => s + (o.riskAmount || 0), 0);
+      const maxRiskAmt = acc.balance * acc.maxRisk;
+      const freeRisk = Math.max(0, maxRiskAmt - openRisk);
+      const activeSignals = state.signals.filter(s => s.signalType !== 'WAIT');
+      const bestSig = state.signals[0];
+      const src = state.sources;
+      const srcClass = (v) => v === 'ok' ? 'ok' : v === 'err' ? 'err' : 'warn';
+      const srcLabel = (v) => v === 'ok' ? 'آنلاین' : v === 'err' ? 'قطع' : v === 'warn' ? 'ناپایدار' : 'در انتظار';
+
+      return `
+        <section class="hero">
+          <div class="hero-content">
+            <div class="hero-badge">
+              <span class="hero-badge-dot"></span>
+              <span>موتور تحلیل فعال</span>
+            </div>
+            <h1 class="hero-title">تحلیل هوشمند بازارهای مالی</h1>
+            <p class="hero-sub">ترکیب موتور تکنیکال چندتایم‌فریمی، تحلیل اخبار و تقویم اقتصادی برای صدور سیگنال‌های دقیق</p>
+            <div class="hero-actions">
+              <button class="scan-btn ${state.scanning ? 'spinning' : ''}" id="scanBtn" ${state.scanning ? 'disabled' : ''}>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                  <path d="M21 12a9 9 0 11-6.22-8.56"/>
+                  <path d="M21 3v6h-6"/>
+                </svg>
+                <span>${state.scanning ? 'در حال اسکن...' : 'شروع اسکن کامل'}</span>
+              </button>
+              <div class="hero-meta">
+                <div class="hero-meta-item"><span>📊</span> <strong>${state.signals.length}</strong> سیگنال</div>
+                <div class="hero-meta-item"><span>📰</span> <strong>${state.news.length}</strong> خبر</div>
+                <div class="hero-meta-item"><span>📅</span> <strong>${state.calendar.length}</strong> رویداد</div>
+              </div>
+            </div>
+          </div>
+          <svg class="hero-chart" viewBox="0 0 600 100" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="heroGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#10b981" stop-opacity=".6"/>
+                <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <path d="M0,75 L50,65 L100,70 L150,50 L200,55 L250,40 L300,45 L350,28 L400,35 L450,18 L500,25 L550,12 L600,20 L600,100 L0,100 Z" fill="url(#heroGrad)"/>
+            <path d="M0,75 L50,65 L100,70 L150,50 L200,55 L250,40 L300,45 L350,28 L400,35 L450,18 L500,25 L550,12 L600,20" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </section>
+
+        <h2 class="section-title">حساب و ریسک</h2>
+        <div class="grid-stats">
+          <div class="stat-card" style="--accent: var(--green);">
+            <div class="stat-icon green">💰</div>
+            <div class="stat-info"><div class="stat-label">موجودی</div><div class="stat-value">$${fmt(acc.balance, 2)}</div></div>
+          </div>
+          <div class="stat-card" style="--accent: var(--blue);">
+            <div class="stat-icon blue">🎯</div>
+            <div class="stat-info"><div class="stat-label">ریسک پایه</div><div class="stat-value">${fmtPct(acc.riskPerTrade)}</div></div>
+          </div>
+          <div class="stat-card" style="--accent: var(--orange);">
+            <div class="stat-icon orange">⚠️</div>
+            <div class="stat-info"><div class="stat-label">ریسک باز</div><div class="stat-value">$${fmt(openRisk, 2)}</div></div>
+          </div>
+          <div class="stat-card" style="--accent: var(--purple);">
+            <div class="stat-icon purple">🆓</div>
+            <div class="stat-info"><div class="stat-label">ریسک آزاد</div><div class="stat-value">$${fmt(freeRisk, 2)}</div></div>
+          </div>
+        </div>
+
+        <h2 class="section-title">وضعیت بازار</h2>
+        <div class="grid-stats three">
+          <div class="stat-card" style="--accent: var(--blue);">
+            <div class="stat-icon blue">📋</div>
+            <div class="stat-info"><div class="stat-label">معاملات باز</div><div class="stat-value">${openOrders.length} / ${acc.maxOpenTrades}</div></div>
+          </div>
+          <div class="stat-card" style="--accent: var(--green);">
+            <div class="stat-icon green">📡</div>
+            <div class="stat-info"><div class="stat-label">سیگنال فعال</div><div class="stat-value">${activeSignals.length}</div></div>
+          </div>
+          <div class="stat-card" style="--accent: var(--orange);">
+            <div class="stat-icon orange">⭐</div>
+            <div class="stat-info"><div class="stat-label">بهترین فرصت</div><div class="stat-value">${bestSig ? bestSig.symbol : '—'}</div></div>
+          </div>
+        </div>
+
+        <h2 class="section-title">منابع داده</h2>
+        <div class="sources-grid">
+          ${[
+            ['Binance API', src.binance], ['RSS News', src.rss], ['Calendar', src.calendar],
+            ['Metals (PAXG)', src.metals], ['Oil', src.oil], ['Iran USD', src.iran],
+          ].map(([n, v]) => `
+            <div class="source-item">
+              <span class="source-dot ${srcClass(v)}"></span>
+              <span class="source-name">${n}</span>
+              <span class="source-status">${srcLabel(v)}</span>
+            </div>
+          `).join('')}
+        </div>
+
+        <h2 class="section-title">قیمت لحظه‌ای</h2>
+        <div class="price-grid">
+          ${priceCard('🥇', 'طلای جهانی', state.metals.gold, '$')}
+          ${priceCard('🥈', 'نقره', state.metals.silver, '$')}
+          ${priceCard('🛢', 'نفت', state.oil.price, '$')}
+          ${priceCard('💵', 'دلار آمریکا', state.iran.usd, 'ریال', true)}
+        </div>
+        ${iranCalcRow()}
+      `;
+    }
+
+    function renderSignalCard(sig) {
+      const cls = sig.direction === 'BUY' ? 'buy' : sig.direction === 'SELL' ? 'sell' : 'wait';
+      const typeCls = sig.signalType.includes('BUY') ? 'buy' : sig.signalType.includes('SELL') ? 'sell' : 'wait';
+      const lv = sig.levels, pos = sig.position;
+      return `
+        <div class="signal-card ${cls}">
+          <div class="signal-head">
+            <div>
+              <div class="signal-symbol">${sig.symbol} <span class="badge gray">${sig.timeframeUsed}</span></div>
+              <div class="signal-scores">
+                <span>🎯 نهایی: <strong>${sig.finalScore}</strong></span>
+                <span>📊 تکنیکال: <strong>${sig.techScore}</strong></span>
+                <span>📰 اخبار: <strong>${sig.newsScore}</strong></span>
+                <span>📅 تقویم: <strong>${sig.calendarScore}</strong></span>
+              </div>
+            </div>
+            <span class="signal-type ${typeCls}">${sig.signalType}</span>
+          </div>
+          ${lv ? `
+            <div class="signal-grid">
+              <div class="sig-cell"><div class="sig-cell-label">ورود</div><div class="sig-cell-val">${fmtPrice(lv.entry)}</div></div>
+              <div class="sig-cell"><div class="sig-cell-label">حد ضرر</div><div class="sig-cell-val sell">${fmtPrice(lv.sl)}</div></div>
+              <div class="sig-cell"><div class="sig-cell-label">هدف ۱</div><div class="sig-cell-val buy">${fmtPrice(lv.tp1)}</div></div>
+              <div class="sig-cell"><div class="sig-cell-label">هدف ۲</div><div class="sig-cell-val buy">${fmtPrice(lv.tp2)}</div></div>
+            </div>
+            <div class="signal-grid" style="grid-template-columns:repeat(3,1fr);">
+              <div class="sig-cell"><div class="sig-cell-label">هدف ۳</div><div class="sig-cell-val buy">${fmtPrice(lv.tp3)}</div></div>
+              <div class="sig-cell"><div class="sig-cell-label">R:R</div><div class="sig-cell-val">${fmt(lv.rr, 2)}</div></div>
+              <div class="sig-cell"><div class="sig-cell-label">حجم</div><div class="sig-cell-val">${fmt(pos.size, 4)}</div></div>
+            </div>
+            <div class="signal-meta">
+              <span>💰 مارجین: <strong>$${fmt(pos.margin, 2)}</strong></span>
+              <span>💸 کارمزد: <strong>$${fmt(pos.fees, 2)}</strong></span>
+              <span>⚠️ ریسک: <strong>$${fmt(pos.risk, 2)}</strong></span>
+            </div>
+          ` : `<div class="signal-reason">سطوح معامله نامعتبر</div>`}
+          <div class="signal-reason">📌 ${sig.reason}</div>
+          <div class="signal-actions">
+            ${sig.canAct && lv ? `<button class="btn btn-primary btn-sm" data-register="${sig.symbolFull}">📝 ثبت سفارش</button>` : ''}
+            <button class="btn btn-ghost btn-sm" data-copy="${sig.symbolFull}">📋 کپی جزئیات</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function viewSignals() {
+      if (!state.signals.length) return emptyView('🎯', 'هنوز سیگنالی تولید نشده', 'دکمه «شروع اسکن کامل» را در داشبورد بزنید یا از دکمه شناور پایین استفاده کنید.');
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px;flex-wrap:wrap;">
+          <div style="font-size:13px;color:var(--text-2);">${state.signals.length} سیگنال یافت شد</div>
+          <button class="btn btn-primary" id="scanBtn2" ${state.scanning ? 'disabled' : ''}>
+            ${state.scanning ? '<span class="spinner"></span> در حال اسکن...' : '🚀 اسکن مجدد'}
+          </button>
+        </div>
+        ${state.signals.map(sig => renderSignalCard(sig)).join('')}
+      `;
+    }
+
+    function statusLabel(s) {
+      return { PENDING: 'در انتظار', OPEN: 'باز', CLOSED: 'بسته شده', CANCELLED: 'لغو شده' }[s] || s;
+    }
+    function statusColor(s) {
+      return { PENDING: 'orange', OPEN: 'blue', CLOSED: 'green', CANCELLED: 'gray' }[s] || 'gray';
+    }
+    function renderOrderCard(o) {
+      const cls = o.direction === 'BUY' ? 'buy' : 'sell';
+      const pnlStr = o.pnl != null ? `${o.pnl >= 0 ? '+' : ''}$${fmt(o.pnl, 2)}` : '—';
+      const pnlColor = o.pnl == null ? '' : o.pnl >= 0 ? 'buy' : 'sell';
+      return `
+        <div class="order-card ${cls} ${o.status === 'CLOSED' ? 'closed' : ''}">
+          <div class="order-head">
+            <div>
+              <div class="order-symbol">${o.symbol} <span class="badge ${cls}">${o.signalType}</span></div>
+              <div class="order-date">${new Date(o.createdAt).toLocaleString('fa-IR')}</div>
+            </div>
+            <span class="badge ${statusColor(o.status)}">${statusLabel(o.status)}</span>
+          </div>
+          <div class="order-details">
+            <div class="sig-cell"><div class="sig-cell-label">ورود</div><div class="sig-cell-val">${fmtPrice(o.entry)}</div></div>
+            <div class="sig-cell"><div class="sig-cell-label">حد ضرر</div><div class="sig-cell-val sell">${fmtPrice(o.sl)}</div></div>
+            <div class="sig-cell"><div class="sig-cell-label">هدف ۱</div><div class="sig-cell-val buy">${fmtPrice(o.tp1)}</div></div>
+            <div class="sig-cell"><div class="sig-cell-label">حجم</div><div class="sig-cell-val">${fmt(o.size, 4)}</div></div>
+          </div>
+          ${o.result ? `
+            <div class="order-details">
+              <div class="sig-cell"><div class="sig-cell-label">نتیجه</div><div class="sig-cell-val ${o.result === 'win' ? 'buy' : o.result === 'loss' ? 'sell' : ''}">${o.result}</div></div>
+              <div class="sig-cell"><div class="sig-cell-label">PnL</div><div class="sig-cell-val ${pnlColor}">${pnlStr}</div></div>
+              <div class="sig-cell"><div class="sig-cell-label">R واقعی</div><div class="sig-cell-val">${fmt(o.realR, 2)}</div></div>
+              <div class="sig-cell"><div class="sig-cell-label">بسته‌شده</div><div class="sig-cell-val">${new Date(o.closedAt).toLocaleDateString('fa-IR')}</div></div>
+            </div>
+          ` : ''}
+          <div class="order-actions">
+            ${o.status === 'PENDING' ? `
+              <button class="btn btn-ghost btn-sm" data-order-open="${o.id}">باز کردن</button>
+              <button class="btn btn-ghost btn-sm" data-order-cancel="${o.id}">لغو</button>
+            ` : ''}
+            ${o.status === 'OPEN' ? `
+              <button class="btn btn-ghost btn-sm" data-order-win="${o.id}">✅ برد</button>
+              <button class="btn btn-ghost btn-sm" data-order-loss="${o.id}">❌ باخت</button>
+              <button class="btn btn-ghost btn-sm" data-order-be="${o.id}">➖ سربه‌سر</button>
+            ` : ''}
+            ${o.status === 'CLOSED' || o.status === 'CANCELLED' ? `
+              <button class="btn btn-danger btn-sm" data-order-del="${o.id}">🗑 حذف</button>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function viewOrders() {
+      if (!state.orders.length) return emptyView('📋', 'سفارشی ثبت نشده', 'از صفحه سیگنال‌ها سفارش ثبت کنید.');
+      const groups = { PENDING: [], OPEN: [], CLOSED: [], CANCELLED: [] };
+      state.orders.forEach(o => { (groups[o.status] = groups[o.status] || []).push(o); });
+      return ['OPEN', 'PENDING', 'CLOSED', 'CANCELLED'].map(st => {
+        if (!groups[st].length) return '';
+        return `<h2 class="section-title">${statusLabel(st)} (${groups[st].length})</h2>` +
+          groups[st].map(o => renderOrderCard(o)).join('');
+      }).join('');
+    }
+
+    function viewNews() {
+      if (!state.news.length) return emptyView('📰', 'اخباری بارگذاری نشده', 'یک اسکن کامل انجام دهید.');
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px;">
+          <div style="font-size:13px;color:var(--text-2);">${state.news.length} خبر</div>
+          <button class="btn btn-ghost" id="refreshNewsBtn">🔄 بروزرسانی</button>
+        </div>
+        ${state.news.map(n => {
+          const dirCls = n.direction > 0 ? 'pos' : n.direction < 0 ? 'neg' : 'neu';
+          const dateStr = n.pubDate ? new Date(n.pubDate).toLocaleString('fa-IR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+          return `
+            <div class="news-item">
+              <div class="news-dir ${dirCls}"></div>
+              <div class="news-body">
+                <a class="news-title" href="${n.link}" target="_blank" rel="noopener">${escapeHtml(n.title)}</a>
+                <div class="news-meta">
+                  <span>📰 ${n.source}</span>
+                  <span>🕒 ${dateStr}</span>
+                  <span>${n.direction > 0 ? '📈 مثبت' : n.direction < 0 ? '📉 منفی' : '⚪ خنثی'}</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      `;
+    }
+
+    function viewCalendar() {
+      if (!state.calendar.length) return emptyView('📅', 'تقویمی بارگذاری نشده', 'یک اسکن کامل انجام دهید.');
+      const now = Date.now();
+      const upcoming = state.calendar
+        .filter(e => new Date(e.date).getTime() >= now - 3600 * 1000)
+        .sort((a, b) => new Date(a.date) - new Date(b.date))
+        .slice(0, 40);
+      const fmtTehran = new Intl.DateTimeFormat('fa-IR', {
+        timeZone: 'Asia/Tehran', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+      });
+      return `
+        <div class="cal-wrap">
+          <table class="cal-table">
+            <thead>
+              <tr>
+                <th>زمان (تهران)</th><th>ارز</th><th>رویداد</th><th>اهمیت</th><th>قبلی</th><th>پیش‌بینی</th><th>واقعی</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${upcoming.map(e => {
+                const d = new Date(e.date);
+                const timeStr = isNaN(d) ? '—' : fmtTehran.format(d);
+                const impCls = e.impact === 'high' ? 'impact-high' : e.impact === 'medium' ? 'impact-medium' : 'impact-low';
+                const impLabel = e.impact === 'high' ? '🔴 بالا' : e.impact === 'medium' ? '🟡 متوسط' : '⚪ کم';
+                return `
+                  <tr>
+                    <td>${timeStr}</td>
+                    <td><strong>${e.country || '—'}</strong></td>
+                    <td>${escapeHtml(e.title)}</td>
+                    <td class="${impCls}">${impLabel}</td>
+                    <td>${e.previous || '—'}</td>
+                    <td>${e.forecast || '—'}</td>
+                    <td>${e.actual || '—'}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function viewPerformance() {
+      const closed = state.orders.filter(o => o.status === 'CLOSED');
+      const total = closed.length;
+      const wins = closed.filter(o => o.result === 'win').length;
+      const losses = closed.filter(o => o.result === 'loss').length;
+      const be = closed.filter(o => o.result === 'breakeven').length;
+      const winRate = total ? wins / total * 100 : 0;
+      const totalPnl = closed.reduce((s, o) => s + (o.pnl || 0), 0);
+      const avgR = closed.length ? closed.reduce((s, o) => s + (o.realR || 0), 0) / closed.length : 0;
+      return `
+        <h2 class="section-title">آمار کلی</h2>
+        <div class="grid-stats">
+          <div class="stat-card" style="--accent: var(--blue);">
+            <div class="stat-icon blue">📊</div>
+            <div class="stat-info"><div class="stat-label">تعداد معاملات</div><div class="stat-value">${total}</div></div>
+          </div>
+          <div class="stat-card" style="--accent: var(--green);">
+            <div class="stat-icon green">🎯</div>
+            <div class="stat-info"><div class="stat-label">درصد برد</div><div class="stat-value">${fmt(winRate, 1)}%</div></div>
+          </div>
+          <div class="stat-card" style="--accent: ${totalPnl >= 0 ? 'var(--green)' : 'var(--red)'};">
+            <div class="stat-icon ${totalPnl >= 0 ? 'green' : 'red'}">💰</div>
+            <div class="stat-info"><div class="stat-label">سود / زیان</div><div class="stat-value">${totalPnl >= 0 ? '+' : ''}$${fmt(totalPnl, 2)}</div></div>
+          </div>
+          <div class="stat-card" style="--accent: var(--purple);">
+            <div class="stat-icon purple">📈</div>
+            <div class="stat-info"><div class="stat-label">میانگین R</div><div class="stat-value">${fmt(avgR, 2)}</div></div>
+          </div>
+        </div>
+        <h2 class="section-title">تفکیک نتایج</h2>
+        <div class="grid-stats three">
+          <div class="stat-card" style="--accent: var(--green);"><div class="stat-icon green">✅</div><div class="stat-info"><div class="stat-label">برد</div><div class="stat-value">${wins}</div></div></div>
+          <div class="stat-card" style="--accent: var(--red);"><div class="stat-icon red">❌</div><div class="stat-info"><div class="stat-label">باخت</div><div class="stat-value">${losses}</div></div></div>
+          <div class="stat-card" style="--accent: var(--orange);"><div class="stat-icon orange">➖</div><div class="stat-info"><div class="stat-label">سربه‌سر</div><div class="stat-value">${be}</div></div></div>
+        </div>
+        ${total === 0 ? '<div class="empty" style="margin-top:14px;"><div class="empty-ico">📊</div><div class="empty-title">هنوز معامله‌ای ندارید</div>معاملات بسته‌شده اینجا نمایش داده می‌شوند</div>' : ''}
+      `;
+    }
+
+    function viewSettings() {
+      const a = state.account;
+      return `
+        <div class="card">
+          <h2 class="section-title" style="margin-top:0;">تنظیمات حساب</h2>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>موجودی (دلار)</label>
+              <input type="number" id="f_balance" value="${a.balance}" step="10" min="0">
+            </div>
+            <div class="form-group">
+              <label>ریسک هر معامله</label>
+              <input type="number" id="f_riskPerTrade" value="${(a.riskPerTrade * 100).toFixed(2)}" step="0.1" min="0.1" max="10">
+              <span class="form-help">درصد از موجودی (مثلاً 1 = ۱٪)</span>
+            </div>
+            <div class="form-group">
+              <label>حداکثر ریسک باز</label>
+              <input type="number" id="f_maxRisk" value="${(a.maxRisk * 100).toFixed(2)}" step="0.1" min="0.5" max="50">
+              <span class="form-help">درصد از موجودی</span>
+            </div>
+            <div class="form-group">
+              <label>اهرم</label>
+              <input type="number" id="f_leverage" value="${a.leverage}" step="1" min="1" max="100">
+            </div>
+            <div class="form-group">
+              <label>حداکثر معاملات باز</label>
+              <input type="number" id="f_maxOpenTrades" value="${a.maxOpenTrades}" step="1" min="1" max="20">
+            </div>
+            <div class="form-group">
+              <label>حداقل R:R</label>
+              <input type="number" id="f_minRR" value="${a.minRR}" step="0.1" min="1" max="5">
+            </div>
+          </div>
+          <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" id="saveSettingsBtn">💾 ذخیره</button>
+            <button class="btn btn-ghost" id="exportBtn">📤 پشتیبان‌گیری</button>
+            <button class="btn btn-ghost" id="importBtn">📥 بازیابی</button>
+            <input type="file" id="importFile" accept=".json" style="display:none;">
+          </div>
+        </div>
+        <div class="card">
+          <h2 class="section-title" style="margin-top:0;">قوانین برنامه</h2>
+          <ul style="list-style:none;font-size:13px;line-height:2.2;color:var(--text-2);">
+            <li>✅ هر معامله حداکثر ${fmtPct(a.riskPerTrade)} از موجودی ریسک دارد.</li>
+            <li>✅ مجموع ریسک باز نباید از ${fmtPct(a.maxRisk)} بیشتر شود.</li>
+            <li>✅ حداقل R:R برای ورود ${a.minRR} است.</li>
+            <li>✅ حداکثر ${a.maxOpenTrades} معامله باز همزمان.</li>
+            <li>⚠️ در ۲ ساعت پیش از رویدادهای اقتصادی مهم (High) هیچ سیگنالی صادر نمی‌شود.</li>
+            <li>⚠️ سفارش‌ها فقط پیشنهاد هستند و باید دستی در صرافی ثبت شوند.</li>
+            <li>⚠️ این برنامه مشاوره مالی نیست — مسئولیت با کاربر است.</li>
+          </ul>
+        </div>
+      `;
+    }
+
+    function emptyView(ico, title, sub) {
+      return `<div class="empty"><div class="empty-ico">${ico}</div><div class="empty-title">${title}</div><div>${sub}</div></div>`;
+    }
+
+    /* =========================================================
+       9. Render & Handlers
+       ========================================================= */
+    const VIEW_META = {
+      dashboard: { title: 'داشبورد', fn: viewDashboard },
+      signals: { title: 'سیگنال‌ها', fn: viewSignals },
+      orders: { title: 'سفارش‌ها', fn: viewOrders },
+      news: { title: 'اخبار', fn: viewNews },
+      calendar: { title: 'تقویم اقتصادی', fn: viewCalendar },
+      performance: { title: 'کارنامه', fn: viewPerformance },
+      settings: { title: 'تنظیمات', fn: viewSettings },
+    };
+
+    function render() {
+      const meta = VIEW_META[state.currentView] || VIEW_META.dashboard;
+      $('#pageTitle').textContent = meta.title;
+      $('#view').innerHTML = meta.fn();
+      $$('.nav-item').forEach(el => {
+        el.classList.toggle('active', el.dataset.view === state.currentView);
+      });
+      attachHandlers();
+    }
+
+    function attachHandlers() {
+      $$('#scanBtn, #scanBtn2, #fabScan').forEach(b => { if (b) b.onclick = runFullScan; });
+
+      $$('[data-register]').forEach(b => {
+        b.onclick = () => {
+          const sig = state.signals.find(s => s.symbolFull === b.dataset.register);
+          if (sig) registerOrder(sig);
+        };
+      });
+
+      $$('[data-copy]').forEach(b => {
+        b.onclick = () => {
+          const sig = state.signals.find(s => s.symbolFull === b.dataset.copy);
+          if (!sig) return;
+          const text = `📊 ${sig.symbol} — ${sig.signalType}
+ورود: ${fmtPrice(sig.levels.entry)}
+حد ضرر: ${fmtPrice(sig.levels.sl)}
+هدف ۱: ${fmtPrice(sig.levels.tp1)}
+هدف ۲: ${fmtPrice(sig.levels.tp2)}
+هدف ۳: ${fmtPrice(sig.levels.tp3)}
+R:R: ${fmt(sig.levels.rr, 2)}
+امتیاز: ${sig.finalScore}`;
+          if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('کپی شد', 'ok'));
+        };
+      });
+
+      $$('[data-order-open]').forEach(b => b.onclick = () => markOrderStatus(b.dataset.orderOpen, 'OPEN'));
+      $$('[data-order-cancel]').forEach(b => b.onclick = () => markOrderStatus(b.dataset.orderCancel, 'CANCELLED'));
+      $$('[data-order-win]').forEach(b => b.onclick = () => closeOrderWithResult(b.dataset.orderWin, 'win'));
+      $$('[data-order-loss]').forEach(b => b.onclick = () => closeOrderWithResult(b.dataset.orderLoss, 'loss'));
+      $$('[data-order-be]').forEach(b => b.onclick = () => closeOrderWithResult(b.dataset.orderBe, 'breakeven'));
+      $$('[data-order-del]').forEach(b => b.onclick = () => { if (confirm('حذف شود؟')) deleteOrder(b.dataset.orderDel); });
+
+      const rnb = $('#refreshNewsBtn');
+      if (rnb) rnb.onclick = async () => {
+        rnb.disabled = true; rnb.textContent = 'در حال بروزرسانی...';
+        await fetchNews();
+        toast('اخبار بروزرسانی شد', 'ok');
+        render();
+      };
+
+      const sv = $('#saveSettingsBtn');
+      if (sv) sv.onclick = () => {
+        const g = id => $('#f_' + id).value;
+        state.account = {
+          balance: +g('balance') || 1000,
+          riskPerTrade: (+g('riskPerTrade') || 1) / 100,
+          maxRisk: (+g('maxRisk') || 3) / 100,
+          leverage: +g('leverage') || 10,
+          maxOpenTrades: +g('maxOpenTrades') || 3,
+          minRR: +g('minRR') || 2,
+        };
+        saveLS(LS.account, state.account);
+        toast('تنظیمات ذخیره شد', 'ok');
+        render();
+      };
+
+      const exp = $('#exportBtn');
+      if (exp) exp.onclick = () => {
+        const data = {
+          account: state.account, orders: state.orders, signals: state.signals,
+          news: state.news, calendar: state.calendar, metalsData: state.metals,
+          oilData: state.oil, iranData: state.iran, exportedAt: new Date().toISOString(),
+        };
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `trading-v5-backup-${Date.now()}.json`;
+        a.click();
+        toast('پشتیبان دانلود شد', 'ok');
+      };
+
+      const imp = $('#importBtn');
+      if (imp) imp.onclick = () => $('#importFile').click();
+      const impFile = $('#importFile');
+      if (impFile) impFile.onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(reader.result);
+            if (data.account) state.account = data.account;
+            if (data.orders) state.orders = data.orders;
+            if (data.signals) state.signals = data.signals;
+            if (data.news) state.news = data.news;
+            if (data.calendar) state.calendar = data.calendar;
+            if (data.metalsData) state.metals = data.metalsData;
+            if (data.oilData) state.oil = data.oilData;
+            if (data.iranData) state.iran = data.iranData;
+            saveLS(LS.account, state.account);
+            saveLS(LS.orders, state.orders);
+            saveLS(LS.signals, state.signals);
+            saveLS(LS.news, state.news);
+            saveLS(LS.calendar, state.calendar);
+            saveLS(LS.metals, state.metals);
+            saveLS(LS.oil, state.oil);
+            saveLS(LS.iran, state.iran);
+            toast('بازیابی موفق', 'ok');
+            render();
+          } catch { toast('فایل نامعتبر', 'err'); }
+        };
+        reader.readAsText(file);
+      };
+    }
+
+    /* =========================================================
+       10. Navigation, Theme, Clock
+       ========================================================= */
+    function setView(view, updateHash = true) {
+      if (!VIEW_META[view]) view = 'dashboard';
+      state.currentView = view;
+      if (updateHash && location.hash !== '#' + view) {
+        history.replaceState(null, '', '#' + view);
+      }
+      render();
+    }
+
+    function setupNav() {
+      $$('.nav-item').forEach(el => {
+        el.onclick = (e) => {
+          e.preventDefault();
+          setView(el.dataset.view);
+          if (window.innerWidth <= 900) {
+            $('#sidebar').classList.remove('open');
+            $('#sidebarBackdrop').classList.remove('show');
+          }
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+      });
+      $('#menuBtn').onclick = () => {
+        $('#sidebar').classList.toggle('open');
+        $('#sidebarBackdrop').classList.toggle('show');
+      };
+      $('#sidebarBackdrop').onclick = () => {
+        $('#sidebar').classList.remove('open');
+        $('#sidebarBackdrop').classList.remove('show');
+      };
+      window.addEventListener('hashchange', () => {
+        const v = location.hash.replace('#', '') || 'dashboard';
+        if (VIEW_META[v] && v !== state.currentView) {
+          state.currentView = v;
+          render();
+        }
+      });
+    }
+
+    function applyTheme(t) {
+      document.documentElement.setAttribute('data-theme', t);
+      const btn = $('#themeToggle');
+      if (btn) {
+        btn.innerHTML = t === 'dark'
+          ? `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg><span>حالت روشن</span>`
+          : `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><span>حالت تاریک</span>`;
+      }
+      saveLS(LS.theme, t);
+    }
+
+    function setupTheme() {
+      applyTheme(state.theme || 'dark');
+      $('#themeToggle').onclick = () => {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        applyTheme(state.theme);
+      };
+    }
+
+    function setupClock() {
+      const tick = () => {
+        const t = new Intl.DateTimeFormat('fa-IR', {
+          timeZone: 'Asia/Tehran', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+        }).format(new Date());
+        const el = $('#clock');
+        if (el) el.textContent = t;
+      };
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    /* =========================================================
+       11. Init
+       ========================================================= */
+    document.addEventListener('DOMContentLoaded', () => {
+      const initial = location.hash.replace('#', '');
+      state.currentView = VIEW_META[initial] ? initial : 'dashboard';
+      setupNav();
+      setupTheme();
+      setupClock();
+      render();
+    });
+  </script>
 </body>
 </html>
