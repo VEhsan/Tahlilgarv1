@@ -1,4 +1,4 @@
-const CACHE = 'trading-analyst-v5-3';
+const CACHE = 'trading-analyst-v5-4';
 const ASSETS = ['./', './index.html', './style.css', './app.js', './manifest.webmanifest'];
 
 self.addEventListener('install', e => {
@@ -21,7 +21,6 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
-  // Cache-first for same-origin static assets
   if (url.origin === location.origin) {
     e.respondWith(
       caches.match(e.request).then(r => r || fetch(e.request).then(resp => {
@@ -30,5 +29,4 @@ self.addEventListener('fetch', e => {
       }))
     );
   }
-  // Network-first for API calls (don't cache)
 });

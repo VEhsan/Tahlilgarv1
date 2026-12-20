@@ -1,8 +1,7 @@
 /* ==========================================================================
-   AI Trading Analyst v5 — Core Engine
+   AI Trading Analyst v5 — Complete App
    ========================================================================== */
 
-/* ---------- Utilities ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const fmt = (n, d = 2) => (n == null || isNaN(n)) ? '—' : Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -14,7 +13,6 @@ const fmtPrice = (n) => {
   return '$' + fmt(v, 5);
 };
 const fmtPct = (n, d = 1) => (n == null || isNaN(n)) ? '—' : fmt(n * 100, d) + '%';
-const fmtToman = (n) => (n == null || isNaN(n)) ? '—' : fmt(n, 0) + ' تومان';
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
 function toast(msg, type = 'ok', ms = 2800) {
@@ -22,7 +20,12 @@ function toast(msg, type = 'ok', ms = 2800) {
   el.className = `toast ${type}`;
   el.textContent = msg;
   $('#toastWrap').appendChild(el);
-  setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateY(8px)'; el.style.transition = 'all .25s'; setTimeout(() => el.remove(), 250); }, ms);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(8px)';
+    el.style.transition = 'all .25s';
+    setTimeout(() => el.remove(), 250);
+  }, ms);
 }
 
 /* ---------- Storage ---------- */
@@ -40,10 +43,15 @@ const LS = {
 const DEFAULT_ACCOUNT = { balance: 1000, riskPerTrade: 0.01, maxRisk: 0.03, leverage: 10, maxOpenTrades: 3, minRR: 2 };
 
 function loadLS(key, def) {
-  try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : clone(def); }
-  catch { return clone(def); }
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : clone(def);
+  } catch { return clone(def); }
 }
-function saveLS(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { console.warn('LS save failed', key, e); } }
+function saveLS(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); }
+  catch (e) { console.warn('LS save failed', key, e); }
+}
 
 /* ---------- State ---------- */
 const state = {
@@ -62,7 +70,7 @@ const state = {
 };
 
 /* ==========================================================================
-   TECHNICAL INDICATORS
+   INDICATORS
    ========================================================================== */
 function ema(arr, p) {
   if (!arr.length) return [];
@@ -174,7 +182,7 @@ function divergence(closes, rsiVal) {
 }
 
 /* ==========================================================================
-   DATA FETCHERS
+   FETCHERS
    ========================================================================== */
 const BINANCE = 'https://api.binance.com/api/v3';
 const PROXY = 'https://api.allorigins.win/raw?url=';
@@ -197,12 +205,10 @@ async function fetchKlines(symbol, interval, limit = 220) {
 }
 
 async function fetchMetals() {
-  // Gold via PAXGUSDT (1 troy oz gold token)
   try {
     const k = await fetchKlines('PAXGUSDT', '1h', 1);
     if (k.length) { state.metals.gold = k[0].c; state.sources.metals = 'ok'; }
   } catch (e) { console.warn('Gold fetch failed', e); state.sources.metals = 'err'; }
-  // Silver - try metals API, else gold/silver ratio fallback
   try {
     const r = await fetch('https://api.metals.live/v1/spot/silver', { cache: 'no-store' });
     if (r.ok) {
@@ -232,8 +238,7 @@ async function fetchOil() {
     }
     throw new Error('oil no price');
   } catch (e) {
-    // Fallback: WTI proxy from Binance? None. Keep last or estimate.
-    if (!state.oil.price) state.oil.price = 78.5; // rough estimate
+    if (!state.oil.price) state.oil.price = 78.5;
     state.sources.oil = 'warn';
   }
 }
@@ -248,8 +253,8 @@ async function fetchIranUSD() {
         state.iran.updated = Date.now();
         saveLS(LS.iran, state.iran);
         state.sources.iran = 'ok';
-      }
-    } else throw new Error();
+      } else throw new Error('no IRR');
+    } else throw new Error('bad resp');
   } catch (e) { state.sources.iran = 'err'; }
 }
 
@@ -333,7 +338,7 @@ async function fetchCalendar() {
 }
 
 /* ==========================================================================
-   ANALYSIS ENGINE
+   ANALYSIS
    ========================================================================== */
 function scoreTimeframe(candles) {
   if (!candles || candles.length < 50) return null;
@@ -360,16 +365,13 @@ function scoreTimeframe(candles) {
   const support = recentLows.length ? Math.min(...recentLows) : price * 0.98;
   const resistance = recentHighs.length ? Math.max(...recentHighs) : price * 1.02;
 
-  // Directional scoring: bull & bear points
   let bull = 0, bear = 0;
 
-  // EMA (20)
   if (e20 > e50 && (!e200 || e50 > e200)) bull += 20;
   else if (e20 < e50 && (!e200 || e50 < e200)) bear += 20;
   else if (e20 > e50) bull += 10;
   else bear += 10;
 
-  // RSI (15)
   if (rsiVal == null) { bull += 5; bear += 5; }
   else if (rsiVal >= 55 && rsiVal <= 70) bull += 15;
   else if (rsiVal >= 30 && rsiVal <= 45) bear += 15;
@@ -377,13 +379,11 @@ function scoreTimeframe(candles) {
   else if (rsiVal < 30) { bull += 5; bear += 5; }
   else { bull += 6; bear += 6; }
 
-  // MACD (15)
   if (macdVal.line == null) { bull += 5; bear += 5; }
   else if (macdVal.line > macdVal.signal && macdVal.hist > 0) bull += 15;
   else if (macdVal.line < macdVal.signal && macdVal.hist < 0) bear += 15;
   else { bull += 6; bear += 6; }
 
-  // Structure (20)
   if (struct.bos && struct.type === 'صعودی') bull += 20;
   else if (struct.bos && struct.type === 'نزولی') bear += 20;
   else if (struct.choch && struct.type.includes('صعودی')) bull += 15;
@@ -392,22 +392,18 @@ function scoreTimeframe(candles) {
   else if (struct.type === 'نزولی') bear += 10;
   else { bull += 5; bear += 5; }
 
-  // Patterns (10)
   if (patterns.some(p => ['پوشای صعودی', 'چکش'].includes(p))) bull += 10;
   else if (patterns.some(p => ['پوشای نزولی', 'شوتینگ'].includes(p))) bear += 10;
 
-  // Volume (10)
   const volBonus = volRatio > 1.5 ? 10 : volRatio > 1.1 ? 5 : 0;
   if (bull > bear) bull += volBonus;
   else if (bear > bull) bear += volBonus;
 
-  // BB (5)
   if (bb) {
     if (price <= bb.lower * 1.005) bull += 5;
     else if (price >= bb.upper * 0.995) bear += 5;
   }
 
-  // Divergence (5)
   if (div > 0) bull += 5;
   else if (div < 0) bear += 5;
 
@@ -573,10 +569,9 @@ async function analyzeSymbol(symbol) {
     const levels = computeSignalLevels(primary, mtf.direction);
     const pos = levels ? calcPosition(levels.entry, levels.sl) : null;
 
-    // Decision logic
     let signalType = 'WAIT', reason = '', canAct = false;
     if (calS.risk === 'very_high') {
-      reason = 'رویداد مهم اقتصادی در 2 ساعت آینده';
+      reason = 'رویداد مهم اقتصادی در ۲ ساعت آینده';
     } else if (!levels) {
       reason = 'سطوح نامعتبر';
     } else if (levels.rr < state.account.minRR) {
@@ -638,12 +633,10 @@ async function analyzeSymbol(symbol) {
 async function runFullScan() {
   if (state.scanning) return;
   state.scanning = true;
+  const fab = $('#fabScan');
+  if (fab) fab.classList.add('spinning');
   render();
 
-  const status = { news: '⏳', calendar: '⏳', metals: '⏳', oil: '⏳', iran: '⏳' };
-  const updateStatus = () => { /* no-op; rendered after */ };
-
-  // Parallel data source fetching
   await Promise.allSettled([
     fetchNews(),
     fetchCalendar(),
@@ -652,7 +645,6 @@ async function runFullScan() {
     fetchIranUSD(),
   ]);
 
-  // Analyze symbols
   const results = await Promise.allSettled(SYMBOLS.map(s => analyzeSymbol(s.sym)));
   const signals = results
     .filter(r => r.status === 'fulfilled' && r.value)
@@ -667,6 +659,7 @@ async function runFullScan() {
   saveLS(LS.signals, signals);
 
   state.scanning = false;
+  if (fab) fab.classList.remove('spinning');
   toast('اسکن کامل انجام شد — ' + signals.length + ' سیگنال', 'ok');
   render();
 }
@@ -720,11 +713,10 @@ function closeOrderWithResult(id, result) {
   if (!o) return;
   o.status = 'CLOSED';
   o.closedAt = Date.now();
-  o.result = result; // win/loss/breakeven
+  o.result = result;
   const isBuy = o.direction === 'BUY';
-  // Approximate exit at tp1 for win, sl for loss
   let exit;
-  if (result === 'win') exit = isBuy ? o.tp1 : o.tp1;
+  if (result === 'win') exit = o.tp1;
   else if (result === 'loss') exit = o.sl;
   else exit = o.entry;
   const pnl = isBuy ? (exit - o.entry) * o.size : (o.entry - exit) * o.size;
@@ -749,7 +741,6 @@ function deleteOrder(id) {
 function viewDashboard() {
   const acc = state.account;
   const openOrders = state.orders.filter(o => o.status === 'OPEN' || o.status === 'PENDING');
-  const closedOrders = state.orders.filter(o => o.status === 'CLOSED');
   const openRisk = openOrders.reduce((s, o) => s + (o.riskAmount || 0), 0);
   const maxRiskAmt = acc.balance * acc.maxRisk;
   const freeRisk = Math.max(0, maxRiskAmt - openRisk);
@@ -763,47 +754,63 @@ function viewDashboard() {
   return `
     <section class="hero">
       <div class="hero-content">
-        <div class="hero-title">📊 تحلیل لحظه‌ای بازار</div>
-        <div class="hero-sub">موتور تکنیکال + اخبار + تقویم اقتصادی — ${state.signals.length} سیگنال اخیر</div>
-        <button class="btn btn-primary" id="scanBtn" ${state.scanning ? 'disabled' : ''}>
-          ${state.scanning ? '<span class="spinner"></span> در حال اسکن...' : '🚀 شروع اسکن کامل'}
-        </button>
+        <div class="hero-badge">
+          <span class="hero-badge-dot"></span>
+          <span>موتور تحلیل فعال</span>
+        </div>
+        <h1 class="hero-title">تحلیل هوشمند بازارهای مالی</h1>
+        <p class="hero-sub">ترکیب موتور تکنیکال چندتایم‌فریمی، تحلیل اخبار و تقویم اقتصادی برای صدور سیگنال‌های دقیق</p>
+        <div class="hero-actions">
+          <button class="scan-btn ${state.scanning ? 'spinning' : ''}" id="scanBtn" ${state.scanning ? 'disabled' : ''}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <path d="M21 12a9 9 0 11-6.22-8.56"/>
+              <path d="M21 3v6h-6"/>
+            </svg>
+            <span>${state.scanning ? 'در حال اسکن...' : 'شروع اسکن کامل'}</span>
+          </button>
+          <div class="hero-meta">
+            <div class="hero-meta-item"><span>📊</span> <strong>${state.signals.length}</strong> سیگنال</div>
+            <div class="hero-meta-item"><span>📰</span> <strong>${state.news.length}</strong> خبر</div>
+            <div class="hero-meta-item"><span>📅</span> <strong>${state.calendar.length}</strong> رویداد</div>
+          </div>
+        </div>
       </div>
-      <svg class="hero-chart" viewBox="0 0 600 80" preserveAspectRatio="none">
-        <path d="M0,60 L60,50 L120,55 L180,35 L240,45 L300,25 L360,30 L420,15 L480,22 L540,10 L600,18"
-              fill="none" stroke="#10b981" stroke-width="2" opacity=".8"/>
-        <path d="M0,60 L60,50 L120,55 L180,35 L240,45 L300,25 L360,30 L420,15 L480,22 L540,10 L600,18 L600,80 L0,80 Z"
-              fill="url(#grad)" opacity=".25"/>
-        <defs><linearGradient id="grad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#10b981"/><stop offset="100%" stop-color="#0a0e1a" stop-opacity="0"/>
-        </linearGradient></defs>
+      <svg class="hero-chart" viewBox="0 0 600 100" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="heroGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#10b981" stop-opacity=".6"/>
+            <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <path d="M0,75 L50,65 L100,70 L150,50 L200,55 L250,40 L300,45 L350,28 L400,35 L450,18 L500,25 L550,12 L600,20 L600,100 L0,100 Z" fill="url(#heroGrad)"/>
+        <path d="M0,75 L50,65 L100,70 L150,50 L200,55 L250,40 L300,45 L350,28 L400,35 L450,18 L500,25 L550,12 L600,20" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
     </section>
 
     <h2 class="section-title">حساب و ریسک</h2>
     <div class="grid-stats">
-      <div class="stat-card">
+      <div class="stat-card" style="--accent: var(--green);">
         <div class="stat-icon green">💰</div>
         <div class="stat-info">
           <div class="stat-label">موجودی</div>
           <div class="stat-value">$${fmt(acc.balance, 2)}</div>
         </div>
       </div>
-      <div class="stat-card">
+      <div class="stat-card" style="--accent: var(--blue);">
         <div class="stat-icon blue">🎯</div>
         <div class="stat-info">
           <div class="stat-label">ریسک پایه</div>
           <div class="stat-value">${fmtPct(acc.riskPerTrade)}</div>
         </div>
       </div>
-      <div class="stat-card">
+      <div class="stat-card" style="--accent: var(--orange);">
         <div class="stat-icon orange">⚠️</div>
         <div class="stat-info">
           <div class="stat-label">ریسک باز</div>
           <div class="stat-value">$${fmt(openRisk, 2)}</div>
         </div>
       </div>
-      <div class="stat-card">
+      <div class="stat-card" style="--accent: var(--purple);">
         <div class="stat-icon purple">🆓</div>
         <div class="stat-info">
           <div class="stat-label">ریسک آزاد</div>
@@ -814,21 +821,21 @@ function viewDashboard() {
 
     <h2 class="section-title">وضعیت بازار</h2>
     <div class="grid-stats three">
-      <div class="stat-card">
+      <div class="stat-card" style="--accent: var(--blue);">
         <div class="stat-icon blue">📋</div>
         <div class="stat-info">
           <div class="stat-label">معاملات باز</div>
           <div class="stat-value">${openOrders.length} / ${acc.maxOpenTrades}</div>
         </div>
       </div>
-      <div class="stat-card">
+      <div class="stat-card" style="--accent: var(--green);">
         <div class="stat-icon green">📡</div>
         <div class="stat-info">
           <div class="stat-label">سیگنال فعال</div>
           <div class="stat-value">${activeSignals.length}</div>
         </div>
       </div>
-      <div class="stat-card">
+      <div class="stat-card" style="--accent: var(--orange);">
         <div class="stat-icon orange">⭐</div>
         <div class="stat-info">
           <div class="stat-label">بهترین فرصت</div>
@@ -888,19 +895,19 @@ function iranCalcRow() {
   const gold18 = (gold * usd) / oz * 0.75;
   const coin = (gold * usd) / oz * 8.133;
   return `
-    <div class="grid-stats" style="grid-template-columns:repeat(2,1fr);margin-top:8px;">
-      <div class="stat-card">
+    <div class="grid-stats two" style="margin-top:8px;">
+      <div class="stat-card" style="--accent: var(--orange);">
         <div class="stat-icon orange">🪙</div>
         <div class="stat-info">
-          <div class="stat-label">طلای ۱۸ عیار (تومان)</div>
-          <div class="stat-value">${fmt(gold18, 0)}</div>
+          <div class="stat-label">طلای ۱۸ عیار</div>
+          <div class="stat-value">${fmt(gold18, 0)} <span style="font-size:11px;color:var(--text-3);font-weight:400;">تومان</span></div>
         </div>
       </div>
-      <div class="stat-card">
+      <div class="stat-card" style="--accent: var(--green);">
         <div class="stat-icon green">🪙</div>
         <div class="stat-info">
-          <div class="stat-label">سکه امامی (تومان)</div>
-          <div class="stat-value">${fmt(coin, 0)}</div>
+          <div class="stat-label">سکه امامی</div>
+          <div class="stat-value">${fmt(coin, 0)} <span style="font-size:11px;color:var(--text-3);font-weight:400;">تومان</span></div>
         </div>
       </div>
     </div>
@@ -908,12 +915,12 @@ function iranCalcRow() {
 }
 
 function viewSignals() {
-  if (!state.signals.length) return emptyView('🎯', 'هنوز سیگنالی تولید نشده', 'دکمه "شروع اسکن کامل" را در داشبورد بزنید.');
+  if (!state.signals.length) return emptyView('🎯', 'هنوز سیگنالی تولید نشده', 'دکمه "شروع اسکن کامل" را در داشبورد بزنید یا از دکمه شناور پایین استفاده کنید.');
   return `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-      <div style="font-size:13px;color:var(--text-2);">${state.signals.length} سیگنال</div>
-      <button class="btn btn-primary btn-sm" id="scanBtn2" ${state.scanning ? 'disabled' : ''}>
-        ${state.scanning ? '<span class="spinner"></span>' : '🚀 اسکن مجدد'}
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:12px;flex-wrap:wrap;">
+      <div style="font-size:13px;color:var(--text-2);">${state.signals.length} سیگنال یافت شد</div>
+      <button class="btn btn-primary" id="scanBtn2" ${state.scanning ? 'disabled' : ''}>
+        ${state.scanning ? '<span class="spinner"></span> در حال اسکن...' : '🚀 اسکن مجدد'}
       </button>
     </div>
     ${state.signals.map(sig => renderSignalCard(sig)).join('')}
@@ -928,35 +935,41 @@ function renderSignalCard(sig) {
     <div class="signal-card ${cls}">
       <div class="signal-head">
         <div>
-          <div class="signal-symbol">${sig.symbol} <span class="badge gray">${sig.timeframeUsed}</span></div>
-          <div style="font-size:11px;color:var(--text-3);margin-top:3px;">امتیاز نهایی: ${sig.finalScore} | تکنیکال: ${sig.techScore} | اخبار: ${sig.newsScore} | تقویم: ${sig.calendarScore}</div>
+          <div class="signal-symbol">
+            ${sig.symbol}
+            <span class="badge gray">${sig.timeframeUsed}</span>
+          </div>
+          <div class="signal-scores">
+            <span>🎯 نهایی: <strong style="color:var(--text);">${sig.finalScore}</strong></span>
+            <span>📊 تکنیکال: <strong style="color:var(--text);">${sig.techScore}</strong></span>
+            <span>📰 اخبار: <strong style="color:var(--text);">${sig.newsScore}</strong></span>
+            <span>📅 تقویم: <strong style="color:var(--text);">${sig.calendarScore}</strong></span>
+          </div>
         </div>
         <span class="signal-type ${typeCls}">${sig.signalType}</span>
       </div>
       ${lv ? `
         <div class="signal-grid">
           <div class="sig-cell"><div class="sig-cell-label">ورود</div><div class="sig-cell-val">${fmtPrice(lv.entry)}</div></div>
-          <div class="sig-cell"><div class="sig-cell-label">SL</div><div class="sig-cell-val sell">${fmtPrice(lv.sl)}</div></div>
-          <div class="sig-cell"><div class="sig-cell-label">TP1</div><div class="sig-cell-val buy">${fmtPrice(lv.tp1)}</div></div>
-          <div class="sig-cell"><div class="sig-cell-label">TP2</div><div class="sig-cell-val buy">${fmtPrice(lv.tp2)}</div></div>
+          <div class="sig-cell"><div class="sig-cell-label">حد ضرر</div><div class="sig-cell-val sell">${fmtPrice(lv.sl)}</div></div>
+          <div class="sig-cell"><div class="sig-cell-label">هدف ۱</div><div class="sig-cell-val buy">${fmtPrice(lv.tp1)}</div></div>
+          <div class="sig-cell"><div class="sig-cell-label">هدف ۲</div><div class="sig-cell-val buy">${fmtPrice(lv.tp2)}</div></div>
         </div>
         <div class="signal-grid" style="grid-template-columns:repeat(3,1fr);">
-          <div class="sig-cell"><div class="sig-cell-label">TP3</div><div class="sig-cell-val buy">${fmtPrice(lv.tp3)}</div></div>
+          <div class="sig-cell"><div class="sig-cell-label">هدف ۳</div><div class="sig-cell-val buy">${fmtPrice(lv.tp3)}</div></div>
           <div class="sig-cell"><div class="sig-cell-label">R:R</div><div class="sig-cell-val">${fmt(lv.rr, 2)}</div></div>
           <div class="sig-cell"><div class="sig-cell-label">حجم</div><div class="sig-cell-val">${fmt(pos.size, 4)}</div></div>
         </div>
         <div class="signal-meta">
-          <span>💰 مارجین: $${fmt(pos.margin, 2)}</span>
-          <span>💸 کارمزد: $${fmt(pos.fees, 2)}</span>
-          <span>⚠️ ریسک: $${fmt(pos.risk, 2)}</span>
+          <span>💰 مارجین: <strong>$${fmt(pos.margin, 2)}</strong></span>
+          <span>💸 کارمزد: <strong>$${fmt(pos.fees, 2)}</strong></span>
+          <span>⚠️ ریسک: <strong>$${fmt(pos.risk, 2)}</strong></span>
         </div>
-      ` : `<div class="empty">سطوح نامعتبر</div>`}
-      <div class="signal-meta">
-        <span>📌 دلیل: ${sig.reason}</span>
-      </div>
+      ` : `<div class="signal-reason">سطوح معامله نامعتبر</div>`}
+      <div class="signal-reason">📌 ${sig.reason}</div>
       <div class="signal-actions">
         ${sig.canAct && lv ? `<button class="btn btn-primary btn-sm" data-register="${sig.symbolFull}">📝 ثبت سفارش</button>` : ''}
-        <button class="btn btn-ghost btn-sm" data-copy="${sig.symbolFull}">📋 کپی</button>
+        <button class="btn btn-ghost btn-sm" data-copy="${sig.symbolFull}">📋 کپی جزئیات</button>
       </div>
     </div>
   `;
@@ -988,16 +1001,14 @@ function renderOrderCard(o) {
       <div class="order-head">
         <div>
           <div class="order-symbol">${o.symbol} <span class="badge ${cls}">${o.signalType}</span></div>
-          <div style="font-size:11px;color:var(--text-3);margin-top:2px;">
-            ${new Date(o.createdAt).toLocaleString('fa-IR')}
-          </div>
+          <div class="order-date">${new Date(o.createdAt).toLocaleString('fa-IR')}</div>
         </div>
         <span class="badge ${statusColor(o.status)}">${statusLabel(o.status)}</span>
       </div>
       <div class="order-details">
         <div class="sig-cell"><div class="sig-cell-label">ورود</div><div class="sig-cell-val">${fmtPrice(o.entry)}</div></div>
-        <div class="sig-cell"><div class="sig-cell-label">SL</div><div class="sig-cell-val sell">${fmtPrice(o.sl)}</div></div>
-        <div class="sig-cell"><div class="sig-cell-label">TP1</div><div class="sig-cell-val buy">${fmtPrice(o.tp1)}</div></div>
+        <div class="sig-cell"><div class="sig-cell-label">حد ضرر</div><div class="sig-cell-val sell">${fmtPrice(o.sl)}</div></div>
+        <div class="sig-cell"><div class="sig-cell-label">هدف ۱</div><div class="sig-cell-val buy">${fmtPrice(o.tp1)}</div></div>
         <div class="sig-cell"><div class="sig-cell-label">حجم</div><div class="sig-cell-val">${fmt(o.size, 4)}</div></div>
       </div>
       ${o.result ? `
@@ -1030,12 +1041,16 @@ function statusColor(s) {
   return { PENDING: 'orange', OPEN: 'blue', CLOSED: 'green', CANCELLED: 'gray' }[s] || 'gray';
 }
 
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 function viewNews() {
   if (!state.news.length) return emptyView('📰', 'اخباری بارگذاری نشده', 'یک اسکن کامل انجام دهید.');
   return `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:12px;flex-wrap:wrap;">
       <div style="font-size:13px;color:var(--text-2);">${state.news.length} خبر</div>
-      <button class="btn btn-ghost btn-sm" id="refreshNewsBtn">🔄 بروزرسانی</button>
+      <button class="btn btn-ghost" id="refreshNewsBtn">🔄 بروزرسانی</button>
     </div>
     ${state.news.map(n => {
       const dirCls = n.direction > 0 ? 'pos' : n.direction < 0 ? 'neg' : 'neu';
@@ -1057,10 +1072,6 @@ function viewNews() {
   `;
 }
 
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-
 function viewCalendar() {
   if (!state.calendar.length) return emptyView('📅', 'تقویمی بارگذاری نشده', 'یک اسکن کامل انجام دهید.');
   const now = Date.now();
@@ -1075,7 +1086,7 @@ function viewCalendar() {
   });
 
   return `
-    <div class="card" style="overflow-x:auto;">
+    <div class="cal-wrap" style="overflow-x:auto;">
       <table class="cal-table">
         <thead>
           <tr>
@@ -1097,7 +1108,7 @@ function viewCalendar() {
             return `
               <tr>
                 <td>${timeStr}</td>
-                <td>${e.country || '—'}</td>
+                <td><strong>${e.country || '—'}</strong></td>
                 <td>${escapeHtml(e.title)}</td>
                 <td class="${impCls}">${impLabel}</td>
                 <td>${e.previous || '—'}</td>
@@ -1125,28 +1136,28 @@ function viewPerformance() {
   return `
     <h2 class="section-title">آمار کلی</h2>
     <div class="grid-stats">
-      <div class="stat-card">
+      <div class="stat-card" style="--accent: var(--blue);">
         <div class="stat-icon blue">📊</div>
         <div class="stat-info">
           <div class="stat-label">تعداد معاملات</div>
           <div class="stat-value">${total}</div>
         </div>
       </div>
-      <div class="stat-card">
+      <div class="stat-card" style="--accent: var(--green);">
         <div class="stat-icon green">🎯</div>
         <div class="stat-info">
           <div class="stat-label">درصد برد</div>
           <div class="stat-value">${fmt(winRate, 1)}%</div>
         </div>
       </div>
-      <div class="stat-card">
+      <div class="stat-card" style="--accent: ${totalPnl >= 0 ? 'var(--green)' : 'var(--red)'};">
         <div class="stat-icon ${totalPnl >= 0 ? 'green' : 'red'}">💰</div>
         <div class="stat-info">
           <div class="stat-label">سود / زیان</div>
           <div class="stat-value">${totalPnl >= 0 ? '+' : ''}$${fmt(totalPnl, 2)}</div>
         </div>
       </div>
-      <div class="stat-card">
+      <div class="stat-card" style="--accent: var(--purple);">
         <div class="stat-icon purple">📈</div>
         <div class="stat-info">
           <div class="stat-label">میانگین R</div>
@@ -1157,21 +1168,21 @@ function viewPerformance() {
 
     <h2 class="section-title">تفکیک نتایج</h2>
     <div class="grid-stats three">
-      <div class="stat-card">
+      <div class="stat-card" style="--accent: var(--green);">
         <div class="stat-icon green">✅</div>
         <div class="stat-info">
           <div class="stat-label">برد</div>
           <div class="stat-value">${wins}</div>
         </div>
       </div>
-      <div class="stat-card">
+      <div class="stat-card" style="--accent: var(--red);">
         <div class="stat-icon red">❌</div>
         <div class="stat-info">
           <div class="stat-label">باخت</div>
           <div class="stat-value">${losses}</div>
         </div>
       </div>
-      <div class="stat-card">
+      <div class="stat-card" style="--accent: var(--orange);">
         <div class="stat-icon orange">➖</div>
         <div class="stat-info">
           <div class="stat-label">سربه‌سر</div>
@@ -1179,7 +1190,7 @@ function viewPerformance() {
         </div>
       </div>
     </div>
-    ${total === 0 ? '<div class="empty"><div class="empty-ico">📊</div>هنوز معامله بسته‌شده‌ای ندارید</div>' : ''}
+    ${total === 0 ? '<div class="empty" style="margin-top:16px;"><div class="empty-ico">📊</div><div class="empty-title">هنوز معامله‌ای ندارید</div>معاملات بسته‌شده اینجا نمایش داده می‌شوند</div>' : ''}
   `;
 }
 
@@ -1216,7 +1227,7 @@ function viewSettings() {
           <input type="number" id="f_minRR" value="${a.minRR}" step="0.1" min="1" max="5">
         </div>
       </div>
-      <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">
+      <div style="margin-top:18px;display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn btn-primary" id="saveSettingsBtn">💾 ذخیره</button>
         <button class="btn btn-ghost" id="exportBtn">📤 پشتیبان‌گیری</button>
         <button class="btn btn-ghost" id="importBtn">📥 بازیابی</button>
@@ -1226,7 +1237,7 @@ function viewSettings() {
 
     <div class="card">
       <h2 class="section-title" style="margin-top:0;">قوانین برنامه</h2>
-      <ul style="list-style:none;font-size:13px;line-height:2;color:var(--text-2);">
+      <ul style="list-style:none;font-size:13px;line-height:2.2;color:var(--text-2);">
         <li>✅ هر معامله حداکثر ${fmtPct(a.riskPerTrade)} از موجودی ریسک دارد.</li>
         <li>✅ مجموع ریسک باز نباید از ${fmtPct(a.maxRisk)} بیشتر شود.</li>
         <li>✅ حداقل R:R برای ورود ${a.minRR} است.</li>
@@ -1240,11 +1251,11 @@ function viewSettings() {
 }
 
 function emptyView(ico, title, sub) {
-  return `<div class="empty"><div class="empty-ico">${ico}</div><div style="font-weight:600;color:var(--text);margin-bottom:6px;">${title}</div><div>${sub}</div></div>`;
+  return `<div class="empty"><div class="empty-ico">${ico}</div><div class="empty-title">${title}</div><div>${sub}</div></div>`;
 }
 
 /* ==========================================================================
-   RENDER + NAVIGATION
+   RENDER
    ========================================================================== */
 const VIEW_META = {
   dashboard: { title: 'داشبورد', fn: viewDashboard },
@@ -1267,10 +1278,10 @@ function render() {
 }
 
 function attachHandlers() {
-  // Scan buttons
-  $$('#scanBtn, #scanBtn2').forEach(b => b && (b.onclick = runFullScan));
+  $$('#scanBtn, #scanBtn2, #fabScan').forEach(b => {
+    if (b) b.onclick = runFullScan;
+  });
 
-  // Register order
   $$('[data-register]').forEach(b => {
     b.onclick = () => {
       const sym = b.dataset.register;
@@ -1279,7 +1290,6 @@ function attachHandlers() {
     };
   });
 
-  // Copy signal
   $$('[data-copy]').forEach(b => {
     b.onclick = () => {
       const sym = b.dataset.copy;
@@ -1287,17 +1297,16 @@ function attachHandlers() {
       if (!sig) return;
       const text = `📊 ${sig.symbol} — ${sig.signalType}
 ورود: ${fmtPrice(sig.levels.entry)}
-SL: ${fmtPrice(sig.levels.sl)}
-TP1: ${fmtPrice(sig.levels.tp1)}
-TP2: ${fmtPrice(sig.levels.tp2)}
-TP3: ${fmtPrice(sig.levels.tp3)}
+حد ضرر: ${fmtPrice(sig.levels.sl)}
+هدف ۱: ${fmtPrice(sig.levels.tp1)}
+هدف ۲: ${fmtPrice(sig.levels.tp2)}
+هدف ۳: ${fmtPrice(sig.levels.tp3)}
 R:R: ${fmt(sig.levels.rr, 2)}
 امتیاز: ${sig.finalScore}`;
-      navigator.clipboard?.writeText(text).then(() => toast('کپی شد', 'ok'));
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('کپی شد', 'ok'));
     };
   });
 
-  // Order actions
   $$('[data-order-open]').forEach(b => b.onclick = () => markOrderStatus(b.dataset.orderOpen, 'OPEN'));
   $$('[data-order-cancel]').forEach(b => b.onclick = () => markOrderStatus(b.dataset.orderCancel, 'CANCELLED'));
   $$('[data-order-win]').forEach(b => b.onclick = () => closeOrderWithResult(b.dataset.orderWin, 'win'));
@@ -1305,16 +1314,15 @@ R:R: ${fmt(sig.levels.rr, 2)}
   $$('[data-order-be]').forEach(b => b.onclick = () => closeOrderWithResult(b.dataset.orderBe, 'breakeven'));
   $$('[data-order-del]').forEach(b => b.onclick = () => { if (confirm('حذف شود؟')) deleteOrder(b.dataset.orderDel); });
 
-  // News refresh
   const rnb = $('#refreshNewsBtn');
   if (rnb) rnb.onclick = async () => {
-    rnb.disabled = true; rnb.textContent = '...';
+    rnb.disabled = true;
+    rnb.textContent = 'در حال بروزرسانی...';
     await fetchNews();
     toast('اخبار بروزرسانی شد', 'ok');
     render();
   };
 
-  // Settings
   const sv = $('#saveSettingsBtn');
   if (sv) sv.onclick = () => {
     const g = id => $('#f_' + id).value;
@@ -1365,10 +1373,6 @@ R:R: ${fmt(sig.levels.rr, 2)}
         if (data.metalsData) state.metals = data.metalsData;
         if (data.oilData) state.oil = data.oilData;
         if (data.iranData) state.iran = data.iranData;
-        Object.entries(LS).forEach(([k, key]) => {
-          if (k === 'theme') return;
-          saveLS(key, state[k] ?? state[k + 'Data']);
-        });
         saveLS(LS.account, state.account);
         saveLS(LS.orders, state.orders);
         saveLS(LS.signals, state.signals);
@@ -1393,7 +1397,10 @@ function setupNav() {
     el.onclick = (e) => {
       e.preventDefault();
       state.currentView = el.dataset.view;
-      if (window.innerWidth <= 900) $('#sidebar').classList.remove('open'), $('#sidebarBackdrop').classList.remove('show');
+      if (window.innerWidth <= 900) {
+        $('#sidebar').classList.remove('open');
+        $('#sidebarBackdrop').classList.remove('show');
+      }
       render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
@@ -1410,9 +1417,15 @@ function setupNav() {
 
 function applyTheme(t) {
   document.documentElement.setAttribute('data-theme', t);
-  $('#themeToggle').textContent = t === 'dark' ? '🌙' : '☀️';
+  const btn = $('#themeToggle');
+  if (btn) {
+    btn.innerHTML = t === 'dark'
+      ? `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg><span>حالت روشن</span>`
+      : `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><span>حالت تاریک</span>`;
+  }
   saveLS(LS.theme, t);
 }
+
 function setupTheme() {
   applyTheme(state.theme || 'dark');
   $('#themeToggle').onclick = () => {
